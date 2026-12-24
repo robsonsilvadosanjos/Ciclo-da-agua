@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -503,6 +505,9 @@ private fun ScheduleSlotCard(
                     }
                 }
 
+                val toggleCd = stringResource(
+                    if (isMorning) R.string.cd_toggle_morning else R.string.cd_toggle_evening,
+                )
                 Switch(
                     checked = config.enabled,
                     onCheckedChange = onToggle,
@@ -510,7 +515,9 @@ private fun ScheduleSlotCard(
                         checkedTrackColor = activeAccent,
                         checkedThumbColor = Color.White,
                     ),
-                    modifier = Modifier.testTag("toggle_slot_${config.slot.id}"),
+                    modifier = Modifier
+                        .semantics { contentDescription = toggleCd }
+                        .testTag("toggle_slot_${config.slot.id}"),
                 )
             }
 

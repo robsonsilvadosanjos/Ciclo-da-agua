@@ -72,7 +72,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val now = System.currentTimeMillis()
         if (source == ReminderSource.ALARM) {
             val deliveryKey = prefs.buildDeliveryKey(slot, now)
-            if (state.lastDeliveredKey == deliveryKey) {
+            if (prefs.getLastDeliveredKey(slot) == deliveryKey) {
                 ReminderScheduler.scheduleSlotAlarm(
                     context = context,
                     config = config,
@@ -81,7 +81,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 )
                 return
             }
-            prefs.recordDeliveredKey(deliveryKey)
+            prefs.recordDeliveredKey(slot, deliveryKey)
         }
 
         val (resolvedMsg, _) = prefs.resolveMessage(config, state.alternatingEnabled, now)
@@ -99,7 +99,7 @@ class ReminderReceiver : BroadcastReceiver() {
             ),
         )
 
-        val notificationId = (now % Int.MAX_VALUE).toInt()
+        val notificationId = ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1)
         ReminderNotificationHelper.showReminderNotification(
             context = context,
             notificationId = notificationId,

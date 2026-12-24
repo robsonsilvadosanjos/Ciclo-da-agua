@@ -86,8 +86,12 @@ class ReminderPreferences(private val context: Context) {
         prefs.edit { putLong(KEY_LAST_WATCHDOG_CHECK, timestampMillis) }
     }
 
-    fun recordDeliveredKey(key: String) {
-        prefs.edit { putString(KEY_LAST_DELIVERED_KEY, key) }
+    fun recordDeliveredKey(slot: ReminderSlot, key: String) {
+        prefs.edit { putString("${slot.id}_last_delivered_key", key) }
+    }
+
+    fun getLastDeliveredKey(slot: ReminderSlot): String {
+        return prefs.getString("${slot.id}_last_delivered_key", "").orEmpty()
     }
 
     fun resetDefaults() {

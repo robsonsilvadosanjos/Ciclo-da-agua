@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">Ciclo da Água</string>
-    <string name="app_subtitle">Lembretes alternados diários</string>
 
     <!-- Navigation -->
     <string name="nav_home">Início</string>
@@ -26,7 +25,6 @@
     <string name="home_section_schedules">Horários alternados</string>
     <string name="home_slot_morning">Manhã</string>
     <string name="home_slot_evening">Fim de tarde</string>
-    <string name="home_slot_enabled">Ativo</string>
     <string name="home_slot_paused">Pausado</string>
     <string name="home_edit_slot">Editar</string>
     <string name="home_alternating_active">Alternância A/B ativa</string>
@@ -113,7 +111,6 @@
     <string name="settings_reschedule_btn">Reagendar alarmes agora</string>
     <string name="settings_verify_worker_btn">Executar verificação WorkManager</string>
     <string name="settings_worker_enqueued_snackbar">Verificação em segundo plano acionada.</string>
-    <string name="settings_open_channel_btn">Abrir configurações do canal</string>
     <string name="settings_reset_defaults_btn">Restaurar textos padrão (09:00 e 18:00)</string>
     <string name="settings_reset_snackbar">Horários e textos padrão restaurados.</string>
     <string name="settings_last_check_prefix">Última verificação:</string>
