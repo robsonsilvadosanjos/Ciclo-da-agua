@@ -10,12 +10,17 @@
     <string name="notification_channel_name">Lembretes Diários (9h e 18h)</string>
     <string name="notification_channel_description">Canal para notificações automáticas às 09:00 e às 18:00</string>
     <string name="notification_action_done">Concluir</string>
-    <string name="notification_default_title_morning">Lembrete das 09:00</string>
-    <string name="notification_default_message_morning_a">Bom dia! Comece sua rotina com foco nas prioridades de hoje.</string>
-    <string name="notification_default_message_morning_b">Manhã de consistência: revise seu objetivo principal do dia.</string>
-    <string name="notification_default_title_evening">Lembrete das 18:00</string>
-    <string name="notification_default_message_evening_a">Fim de tarde! Hora de encerrar pendências e registrar seu progresso.</string>
-    <string name="notification_default_message_evening_b">Pausa das 18h: faça uma revisão rápida antes de descansar.</string>
+    <string name="notification_action_done_morning">Já liguei</string>
+    <string name="notification_action_done_evening">Já desliguei</string>
+    <string name="notification_action_snooze">Em 15 min</string>
+    <string name="notification_subtext_morning">Ciclo 09:00 • Ligar</string>
+    <string name="notification_subtext_evening">Ciclo 18:00 • Desligar</string>
+    <string name="notification_default_title_morning">💧 Hora de ligar a água!</string>
+    <string name="notification_default_message_morning_a">É hora de ligar a água! Abra o registro da manhã e toque abaixo assim que terminar.</string>
+    <string name="notification_default_message_morning_b">É hora de ligar a água! Novo ciclo das 09:00 — libere o fluxo e confirme aqui.</string>
+    <string name="notification_default_title_evening">🚰 Hora de desligar a água!</string>
+    <string name="notification_default_message_evening_a">É hora de desligar a água! Feche o registro das 18:00 e toque abaixo para confirmar.</string>
+    <string name="notification_default_message_evening_b">É hora de desligar a água! Ciclo do dia concluído — hora de fechar a água agora.</string>
 
     <!-- Home Screen -->
     <string name="home_greeting">Seu ciclo diário</string>

@@ -5,7 +5,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +17,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
@@ -35,10 +37,8 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,12 +49,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +67,9 @@ import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
 import com.example.ui.ReminderUiState
 import com.example.ui.components.BannerArtwork
+import com.example.ui.components.LiquidGlassIconBadge
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassWell
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatClockTime
 import com.example.ui.components.formatCountdown
@@ -219,28 +223,35 @@ fun HomeScreen(
 
             item(key = "quick_test") {
                 val testSlot = state.nextReminder?.slot ?: ReminderSlot.MORNING
-                FilledTonalButton(
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(18.dp),
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     onClick = { onSendTest(testSlot) },
-                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .heightIn(min = 54.dp)
+                        .semantics { role = Role.Button }
                         .testTag("send_test_notification_button"),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.NotificationsActive,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.size(10.dp))
-                    Text(
-                        text = stringResource(R.string.home_send_test),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 15.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.size(10.dp))
+                        Text(
+                            text = stringResource(R.string.home_send_test),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
 
@@ -280,9 +291,19 @@ private fun NextReminderHeroCard(
         )
     }
 
+    val heroShape = RoundedCornerShape(28.dp)
+    val heroRimBrush = Brush.linearGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.55f),
+            Color.White.copy(alpha = 0.14f),
+            Color.White.copy(alpha = 0.28f),
+        ),
+    )
+
     Card(
-        shape = RoundedCornerShape(28.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = heroShape,
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        border = BorderStroke(1.dp, heroRimBrush),
         modifier = Modifier
             .fillMaxWidth()
             .height(216.dp)
@@ -298,6 +319,20 @@ private fun NextReminderHeroCard(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Brush.verticalGradient(scrimColors)),
+            )
+            // Soft top-edge glass sheen overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.05f),
+                            ),
+                        ),
+                    ),
             )
 
             Column(
@@ -354,7 +389,16 @@ private fun NextReminderHeroCard(
                             )
                             Surface(
                                 shape = RoundedCornerShape(50.dp),
-                                color = Color.White.copy(alpha = 0.24f),
+                                color = Color.White.copy(alpha = 0.22f),
+                                border = BorderStroke(
+                                    0.75.dp,
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            Color.White.copy(alpha = 0.65f),
+                                            Color.White.copy(alpha = 0.18f),
+                                        ),
+                                    ),
+                                ),
                                 modifier = Modifier.padding(bottom = 8.dp),
                             ) {
                                 Text(
@@ -429,16 +473,14 @@ private fun ScheduleSlotCard(
         else -> stringResource(R.string.home_cycle_note_morning)
     }
 
-    Card(
+    LiquidGlassSurface(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (config.enabled) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (config.enabled) 1.dp else 0.dp),
+        tint = if (config.enabled) {
+            MaterialTheme.colorScheme.surface
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        fillAlpha = if (config.enabled) null else 0.48f,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("slot_card_${config.slot.id}"),
@@ -458,20 +500,13 @@ private fun ScheduleSlotCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(iconContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (isMorning) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
-                            contentDescription = null,
-                            tint = iconColor,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                    LiquidGlassIconBadge(
+                        icon = if (isMorning) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
+                        tint = iconContainer,
+                        iconTint = iconColor,
+                        size = 48.dp,
+                        iconSize = 24.dp,
+                    )
                     Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -520,9 +555,8 @@ private fun ScheduleSlotCard(
                 )
             }
 
-            Surface(
+            LiquidGlassWell(
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -590,10 +624,11 @@ private fun ActionBanner(
     contentColor: Color,
     testTag: String,
 ) {
-    Surface(
+    LiquidGlassSurface(
         shape = RoundedCornerShape(20.dp),
-        color = containerColor,
+        tint = containerColor,
         contentColor = contentColor,
+        fillAlpha = 0.72f,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

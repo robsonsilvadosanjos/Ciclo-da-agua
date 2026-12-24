@@ -137,4 +137,34 @@ class ReminderAppTest {
         val shadowAlarm = org.robolectric.Shadows.shadowOf(alarmManager)
         assertTrue(shadowAlarm.scheduledAlarms.size >= 2)
     }
+
+    @Test
+    fun `morning and evening defaults always include turn on and turn off water messages`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        prefs.resetDefaults()
+
+        // Simulate legacy boilerplate saved before the water message update
+        prefs.updateSlotConfig(
+            slot = ReminderSlot.MORNING,
+            minute = 0,
+            title = "Lembrete das 09:00",
+            messageA = "Bom dia! Comece sua rotina com foco nas prioridades de hoje.",
+            messageB = "Manhã de consistência: revise seu objetivo principal do dia.",
+        )
+
+        val state = prefs.load()
+        assertTrue(state.morning.title.contains("ligar a água", ignoreCase = true))
+        assertTrue(state.evening.title.contains("desligar a água", ignoreCase = true))
+
+        val oddDay = millisAt(2026, Calendar.JANUARY, 1, 9, 0)
+        val evenDay = millisAt(2026, Calendar.JANUARY, 2, 9, 0)
+
+        listOf(oddDay, evenDay).forEach { day ->
+            val (morningMsg, _) = prefs.resolveMessage(state.morning, alternatingEnabled = true, day)
+            val (eveningMsg, _) = prefs.resolveMessage(state.evening, alternatingEnabled = true, day)
+            assertTrue(morningMsg.contains("é hora de ligar a água", ignoreCase = true))
+            assertTrue(eveningMsg.contains("é hora de desligar a água", ignoreCase = true))
+        }
+    }
 }

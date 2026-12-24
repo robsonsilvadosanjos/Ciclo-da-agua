@@ -75,19 +75,59 @@ object ReminderNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val snoozeIntent = Intent(context, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_SNOOZE_REMINDER
+            putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+            putExtra(ReminderReceiver.EXTRA_SLOT_ID, slot.id)
+        }
+        val snoozePendingIntent = PendingIntent.getBroadcast(
+            context,
+            notificationId + 20_000,
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val doneLabel = context.getString(
+            if (slot == ReminderSlot.MORNING) {
+                R.string.notification_action_done_morning
+            } else {
+                R.string.notification_action_done_evening
+            },
+        )
+        val subText = context.getString(
+            if (slot == ReminderSlot.MORNING) {
+                R.string.notification_subtext_morning
+            } else {
+                R.string.notification_subtext_evening
+            },
+        )
+        val accentColor = if (slot == ReminderSlot.MORNING) {
+            0xFFC45B28.toInt()
+        } else {
+            0xFF283A63.toInt()
+        }
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_ritmo)
+            .setColor(accentColor)
+            .setSubText(subText)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(openPendingIntent)
             .addAction(
                 R.drawable.ic_notification_check,
-                context.getString(R.string.notification_action_done),
+                doneLabel,
                 donePendingIntent,
+            )
+            .addAction(
+                R.drawable.ic_notification_ritmo,
+                context.getString(R.string.notification_action_snooze),
+                snoozePendingIntent,
             )
             .build()
 

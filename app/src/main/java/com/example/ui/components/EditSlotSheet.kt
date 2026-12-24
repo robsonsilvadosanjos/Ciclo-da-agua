@@ -8,15 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -25,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -73,7 +71,8 @@ fun EditSlotSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
     ) {
         Column(
             modifier = Modifier
@@ -88,18 +87,13 @@ fun EditSlotSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = accentContainer,
-                    contentColor = accentContent,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isMorning) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
+                LiquidGlassIconBadge(
+                    icon = if (isMorning) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
+                    tint = accentContainer,
+                    iconTint = accentContent,
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                )
                 Column {
                     Text(
                         text = stringResource(
@@ -116,9 +110,8 @@ fun EditSlotSheet(
             }
 
             // Minute picker stepper
-            Surface(
+            LiquidGlassWell(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(

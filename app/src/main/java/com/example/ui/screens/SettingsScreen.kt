@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -31,25 +29,23 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.ReminderUiState
+import com.example.ui.components.LiquidGlassIconBadge
+import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatDateTimePtBr
 
@@ -96,10 +92,9 @@ fun SettingsScreen(
             item(key = "section_system") {
                 SectionLabel(stringResource(R.string.settings_section_system))
                 Spacer(modifier = Modifier.height(8.dp))
-                Card(
+                LiquidGlassSurface(
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         HealthRow(
@@ -185,10 +180,11 @@ fun SettingsScreen(
             }
 
             item(key = "battery_tip") {
-                Surface(
+                LiquidGlassSurface(
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                    tint = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fillAlpha = 0.62f,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -212,10 +208,9 @@ fun SettingsScreen(
             item(key = "section_behavior") {
                 SectionLabel(stringResource(R.string.settings_section_behavior))
                 Spacer(modifier = Modifier.height(8.dp))
-                Card(
+                LiquidGlassSurface(
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -262,10 +257,9 @@ fun SettingsScreen(
             item(key = "section_diagnostics") {
                 SectionLabel(stringResource(R.string.settings_section_diagnostics))
                 Spacer(modifier = Modifier.height(8.dp))
-                Card(
+                LiquidGlassSurface(
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         ActionRow(
@@ -314,27 +308,20 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun IconBadge(icon: ImageVector) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-    }
+    LiquidGlassIconBadge(
+        icon = icon,
+        tint = MaterialTheme.colorScheme.surfaceContainer,
+        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+        size = 40.dp,
+        iconSize = 20.dp,
+    )
 }
 
 @Composable
 private fun RowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
     )
 }
 

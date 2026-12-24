@@ -5,14 +5,18 @@ on:
     branches:
       - main
       - master
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
-    name: "Gerar e publicar APK"
+    name: "Compilar APK (Artifacts)"
     runs-on: ubuntu-latest
 
     steps:
@@ -36,7 +40,6 @@ jobs:
           printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_ROOT/licenses/android-sdk-preview-license"
 
           SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
-          echo "Using sdkmanager: ${SDKMANAGER:-none}"
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
             "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "cmdline-tools;latest" "platform-tools" || true
@@ -72,19 +75,17 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace --no-daemon --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
 
-      - name: Preparar APK para publicação
+      - name: Preparar APK
         id: apk
         run: |
           APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -f "$APK_SRC" ]; then
             echo "APK não encontrado em $APK_SRC"
-            find app/build/outputs -type f || true
             exit 1
           fi
           mkdir -p dist
           APK_NAME="ciclo-da-agua-v1.0-build-${{ github.run_number }}.apk"
           cp "$APK_SRC" "dist/${APK_NAME}"
-          ls -lh "dist/${APK_NAME}"
           echo "apk_path=dist/${APK_NAME}" >> "$GITHUB_OUTPUT"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
 
@@ -94,18 +95,3 @@ jobs:
           name: ${{ steps.apk.outputs.apk_name }}
           path: ${{ steps.apk.outputs.apk_path }}
           retention-days: 30
-
-      - name: Publicar APK na aba Releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="v1.0.${{ github.run_number }}-${{ github.run_attempt }}"
-          TITLE="Ciclo da Água v1.0 (Build #${{ github.run_number }})"
-          NOTES="Build automático gerado pelo GitHub Actions. Baixe o arquivo ${{ steps.apk.outputs.apk_name }} abaixo para instalar no Android."
-          gh release create "$TAG" "${{ steps.apk.outputs.apk_path }}" \
-            --target "${{ github.sha }}" \
-            --title "$TITLE" \
-            --notes "$NOTES" || {
-              echo "Falha ao criar Release. Verifique em Settings > Actions > General > Workflow permissions se 'Read and write permissions' está ativado."
-              exit 1
-            }

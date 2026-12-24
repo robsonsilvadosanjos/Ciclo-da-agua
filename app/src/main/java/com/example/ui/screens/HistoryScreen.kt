@@ -1,6 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
@@ -30,14 +29,12 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +56,8 @@ import com.example.model.HistoryFilter
 import com.example.model.ReminderSlot
 import com.example.model.ReminderSource
 import com.example.ui.ReminderUiState
+import com.example.ui.components.LiquidGlassIconBadge
+import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatDateTimePtBr
 
@@ -172,6 +170,16 @@ fun HistoryScreen(
                             selected = state.filter == filter,
                             onClick = { onSelectFilter(filter) },
                             label = { Text(stringResource(labelRes)) },
+                            shape = RoundedCornerShape(50.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = state.filter == filter,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                            ),
                             modifier = Modifier.testTag("history_filter_${filter.name.lowercase()}"),
                         )
                     }
@@ -200,6 +208,8 @@ fun HistoryScreen(
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            shape = RoundedCornerShape(26.dp),
             title = { Text(stringResource(R.string.history_clear_dialog_title)) },
             text = { Text(stringResource(R.string.history_clear_dialog_body)) },
             confirmButton = {
@@ -231,11 +241,9 @@ private fun StatCard(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    LiquidGlassSurface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
     ) {
         Column(
             modifier = Modifier
@@ -277,10 +285,8 @@ private fun HistoryLogCard(
         ReminderSource.TEST -> Icons.Rounded.Science
     }
 
-    Card(
+    LiquidGlassSurface(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("history_log_card_${log.id}"),
@@ -292,30 +298,21 @@ private fun HistoryLogCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isMorning) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (isMorning) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
-                    contentDescription = null,
-                    tint = if (isMorning) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    },
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            LiquidGlassIconBadge(
+                icon = if (isMorning) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
+                tint = if (isMorning) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                },
+                iconTint = if (isMorning) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                },
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -383,10 +380,8 @@ private fun HistoryLogCard(
 private fun EmptyHistoryCard(
     onSendFirstTest: () -> Unit,
 ) {
-    Surface(
+    LiquidGlassSurface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 12.dp),
@@ -398,20 +393,13 @@ private fun EmptyHistoryCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.History,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(32.dp),
-                )
-            }
+            LiquidGlassIconBadge(
+                icon = Icons.Rounded.History,
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 64.dp,
+                iconSize = 32.dp,
+            )
             Text(
                 text = stringResource(R.string.history_empty_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -427,6 +415,7 @@ private fun EmptyHistoryCard(
             FilledTonalButton(
                 onClick = onSendFirstTest,
                 shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.testTag("empty_history_test_button"),
             ) {
                 Icon(

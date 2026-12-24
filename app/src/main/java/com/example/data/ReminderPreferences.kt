@@ -46,14 +46,18 @@ class ReminderPreferences(private val context: Context) {
                 R.string.notification_default_message_evening_b
             },
         )
+        val storedTitle = prefs.getString("${prefix}_title", defaultTitle).orEmpty()
+        val storedMsgA = prefs.getString("${prefix}_msg_a", defaultMsgA).orEmpty()
+        val storedMsgB = prefs.getString("${prefix}_msg_b", defaultMsgB).orEmpty()
+
         return SlotConfig(
             slot = slot,
             enabled = prefs.getBoolean("${prefix}_enabled", true),
             hour = slot.defaultHour,
             minute = prefs.getInt("${prefix}_minute", 0).coerceIn(0, 59),
-            title = prefs.getString("${prefix}_title", defaultTitle).orEmpty().ifBlank { defaultTitle },
-            messageA = prefs.getString("${prefix}_msg_a", defaultMsgA).orEmpty().ifBlank { defaultMsgA },
-            messageB = prefs.getString("${prefix}_msg_b", defaultMsgB).orEmpty().ifBlank { defaultMsgB },
+            title = storedTitle.takeUnless { it.isBlank() || it in LEGACY_DEFAULT_STRINGS } ?: defaultTitle,
+            messageA = storedMsgA.takeUnless { it.isBlank() || it in LEGACY_DEFAULT_STRINGS } ?: defaultMsgA,
+            messageB = storedMsgB.takeUnless { it.isBlank() || it in LEGACY_DEFAULT_STRINGS } ?: defaultMsgB,
         )
     }
 
@@ -128,5 +132,13 @@ class ReminderPreferences(private val context: Context) {
         private const val PREFS_NAME = "ritmo_reminder_prefs"
         private const val KEY_ALTERNATING_ENABLED = "alternating_enabled"
         private const val KEY_LAST_WATCHDOG_CHECK = "last_watchdog_check"
+        private val LEGACY_DEFAULT_STRINGS = setOf(
+            "Lembrete das 09:00",
+            "Lembrete das 18:00",
+            "Bom dia! Comece sua rotina com foco nas prioridades de hoje.",
+            "Manhã de consistência: revise seu objetivo principal do dia.",
+            "Fim de tarde! Hora de encerrar pendências e registrar seu progresso.",
+            "Pausa das 18h: faça uma revisão rápida antes de descansar.",
+        )
     }
 }

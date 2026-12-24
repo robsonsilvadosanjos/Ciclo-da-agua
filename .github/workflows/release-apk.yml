@@ -1,0 +1,60 @@
+name: "Publicar Release - Ciclo da Água"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'releases/*.apk'
+      - '.github/workflows/release-apk.yml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: "Publicar APK em Releases"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: Verificar arquivo APK
+        id: apk
+        run: |
+          APK_FILE="releases/ciclo-da-agua-debug.apk"
+          if [ ! -f "$APK_FILE" ]; then
+            echo "Arquivo $APK_FILE não encontrado."
+            exit 1
+          fi
+          ls -lh "$APK_FILE"
+          echo "apk_path=$APK_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar na aba Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v1.0.${{ github.run_number }}-${{ github.run_attempt }}"
+          fi
+          TITLE="Ciclo da Água (${TAG})"
+          NOTES="Versão oficial do aplicativo **Ciclo da Água** (lembretes diários às 09:00 e 18:00). Baixe o arquivo \`ciclo-da-agua-debug.apk\` abaixo para instalar no Android."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.apk.outputs.apk_path }}" --clobber
+          else
+            gh release create "$TAG" "${{ steps.apk.outputs.apk_path }}" \
+              --target "${{ github.sha }}" \
+              --title "$TITLE" \
+              --notes "$NOTES" || {
+                echo "Falha ao criar Release. Verifique em Settings > Actions > General > Workflow permissions se 'Read and write permissions' está ativado."
+                exit 1
+              }
+          fi

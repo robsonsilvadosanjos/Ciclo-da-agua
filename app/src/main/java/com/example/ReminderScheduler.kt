@@ -150,6 +150,52 @@ object ReminderScheduler {
         context.sendBroadcast(intent)
     }
 
+    fun scheduleSnoozeReminder(
+        context: Context,
+        slot: ReminderSlot,
+        delayMinutes: Int = 15,
+    ): Long {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val triggerAt = System.currentTimeMillis() + delayMinutes * 60_000L
+
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_SNOOZE_FIRE
+            putExtra(ReminderReceiver.EXTRA_SLOT_ID, slot.id)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            slot.requestCode + 100,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+
+        try {
+            if (canExact) {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAt,
+                    pendingIntent,
+                )
+            } else {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAt,
+                    pendingIntent,
+                )
+            }
+        } catch (_: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                pendingIntent,
+            )
+        }
+        return triggerAt
+    }
+
     fun calculateNextTriggerMillis(
         hour: Int,
         minute: Int,
