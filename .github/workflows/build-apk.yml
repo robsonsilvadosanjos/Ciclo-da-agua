@@ -29,7 +29,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Aceitar licenças e instalar Android SDK 37
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/ sdkmanager --licenses || true. Basta colar logo abaixo de run:
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/ sdkmanager --licenses || true
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
 
