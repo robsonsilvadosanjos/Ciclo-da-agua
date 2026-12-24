@@ -71,12 +71,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.ReminderSlot
+import com.example.ui.ReminderUiState
 import com.example.ui.ReminderViewModel
 import com.example.ui.components.AmbientLiquidBackground
 import com.example.ui.components.EditSlotSheet
@@ -121,8 +123,10 @@ class MainActivity : ComponentActivity() {
         ReminderScheduler.scheduleAllEnabled(this)
 
         setContent {
-            MyApplicationTheme {
-                RitmoApp()
+            val viewModel: ReminderViewModel = viewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            MyApplicationTheme(themeStyle = uiState.preferences.themeStyle) {
+                RitmoApp(viewModel = viewModel, uiState = uiState)
             }
         }
     }
@@ -131,6 +135,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RitmoApp(
     viewModel: ReminderViewModel = viewModel(),
+    uiState: ReminderUiState = viewModel.uiState.collectAsStateWithLifecycle().value,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -265,11 +270,24 @@ private fun RitmoApp(
     val resetSnackbarMsg = stringResource(R.string.settings_reset_snackbar)
     val pauseEnabledSnackbarMsg = stringResource(R.string.home_pause_enabled_snackbar)
     val pauseResumedSnackbarMsg = stringResource(R.string.home_pause_resumed_snackbar)
+    val exportCsvSnackbar = stringResource(R.string.history_export_snackbar)
 
     val showSnackbar: (String) -> Unit = { message ->
         coroutineScope.launch {
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    val exportHistory: () -> Unit = {
+        val file = viewModel.exportHistoryCsv()
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching { context.startActivity(Intent.createChooser(intent, "Exportar Histórico CSV")) }
+        showSnackbar(exportCsvSnackbar)
     }
 
     AmbientLiquidBackground {
@@ -431,6 +449,7 @@ private fun RitmoApp(
                             onSelectFilter = viewModel::setFilter,
                             onToggleCompleted = viewModel::toggleLogCompleted,
                             onClearHistory = viewModel::clearHistory,
+                            onExportCsv = exportHistory,
                             onSendFirstTest = {
                                 viewModel.sendTestNotification(ReminderSlot.MORNING)
                                 showSnackbar(testSnackbarMsg)
@@ -454,6 +473,7 @@ private fun RitmoApp(
                                 viewModel.resumeFromPause()
                                 showSnackbar(pauseResumedSnackbarMsg)
                             },
+                            onSelectThemeStyle = viewModel::setThemeStyle,
                             onSendTest = { slot ->
                                 viewModel.sendTestNotification(slot)
                                 showSnackbar(testSnackbarMsg)

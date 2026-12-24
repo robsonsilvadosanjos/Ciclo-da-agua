@@ -5,7 +5,7 @@
     <!-- Navigation -->
     <string name="nav_home">Início</string>
     <string name="nav_history">Histórico</string>
-    <string name="nav_settings">Configuração</string>
+    <string name="nav_settings">Configurações</string>
 
     <!-- Notification Channel & Actions -->
     <string name="notification_channel_name">Lembretes Diários (9h e 18h)</string>
@@ -110,7 +110,7 @@
     <string name="history_confirm_clear">Limpar</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Confiabilidade e configuração</string>
+    <string name="settings_title">Confiabilidade e configurações</string>
     <string name="settings_subtitle">Garanta máxima precisão mesmo em economia de bateria</string>
     <string name="settings_section_system">Proteção do sistema</string>
     <string name="settings_section_behavior">Comportamento do ciclo</string>
@@ -158,6 +158,13 @@
     <string name="cd_banner_evening">Ilustração de entardecer sereno</string>
     <string name="cd_toggle_morning">Ativar ou desativar lembrete de ligar a água</string>
     <string name="cd_toggle_evening">Ativar ou desativar lembrete de desligar a água</string>
+    <string name="history_export_action">Exportar CSV</string>
+    <string name="history_export_snackbar">Histórico exportado com sucesso!</string>
+    <string name="settings_theme_title">Estilo de cores do app</string>
+    <string name="settings_theme_desc">Escolha a paleta visual de destaque</string>
+    <string name="settings_theme_sunset">Pôr do sol (Terracota)</string>
+    <string name="settings_theme_ocean">Oceano (Azul)</string>
+    <string name="settings_theme_forest">Floresta (Verde)</string>
 
     <!-- App Updates -->
     <string name="settings_section_updates">Atualizações do app</string>

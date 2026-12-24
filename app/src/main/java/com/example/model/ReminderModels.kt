@@ -44,6 +44,17 @@ enum class HistoryFilter {
     DONE,
 }
 
+enum class AppThemeStyle(val code: String) {
+    SUNSET("sunset"),
+    OCEAN("ocean"),
+    FOREST("forest");
+
+    companion object {
+        fun fromCode(code: String?): AppThemeStyle =
+            entries.firstOrNull { it.code == code } ?: SUNSET
+    }
+}
+
 data class SlotConfig(
     val slot: ReminderSlot,
     val enabled: Boolean,
@@ -70,6 +81,7 @@ data class ReminderPreferencesState(
     val followUpEnabled: Boolean = true,
     val followUpDelayMinutes: Int = 20,
     val lastAutoUpdateCheckMillis: Long = 0L,
+    val themeStyle: AppThemeStyle = AppThemeStyle.SUNSET,
 ) {
     fun configFor(slot: ReminderSlot): SlotConfig =
         when (slot) {

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.UpdateCheckState
+import com.example.model.AppThemeStyle
 import com.example.model.ReminderSlot
 import com.example.ui.ReminderUiState
 import com.example.ui.components.LiquidGlassIconBadge
@@ -76,6 +78,7 @@ fun SettingsScreen(
     onSelectFollowUpDelay: (Int) -> Unit,
     onPauseDays: (Int) -> Unit,
     onResumeFromPause: () -> Unit,
+    onSelectThemeStyle: (AppThemeStyle) -> Unit,
     onSendTest: (ReminderSlot) -> Unit,
     onRescheduleAll: () -> Unit,
     onRunWatchdogNow: () -> Unit,
@@ -252,6 +255,53 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            IconBadge(Icons.Rounded.Palette)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_theme_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_theme_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AppThemeStyle.entries.forEach { style ->
+                                val selected = state.preferences.themeStyle == style
+                                val labelRes = when (style) {
+                                    AppThemeStyle.SUNSET -> R.string.settings_theme_sunset
+                                    AppThemeStyle.OCEAN -> R.string.settings_theme_ocean
+                                    AppThemeStyle.FOREST -> R.string.settings_theme_forest
+                                }
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectThemeStyle(style) },
+                                    label = { Text(stringResource(labelRes)) },
+                                    modifier = Modifier.testTag("theme_style_${style.code}"),
+                                )
+                            }
+                        }
+
+                        RowDivider()
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

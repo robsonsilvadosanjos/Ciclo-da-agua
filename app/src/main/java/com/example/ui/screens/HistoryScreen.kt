@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
@@ -73,6 +74,7 @@ fun HistoryScreen(
     onSelectFilter: (HistoryFilter) -> Unit,
     onToggleCompleted: (Long, Boolean) -> Unit,
     onClearHistory: () -> Unit,
+    onExportCsv: () -> Unit,
     onSendFirstTest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -123,15 +125,27 @@ fun HistoryScreen(
                         )
                     }
                     if (totalCount > 0) {
-                        IconButton(
-                            onClick = { showClearDialog = true },
-                            modifier = Modifier.testTag("clear_history_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = stringResource(R.string.history_clear_action),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            IconButton(
+                                onClick = onExportCsv,
+                                modifier = Modifier.testTag("export_csv_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = stringResource(R.string.history_export_action),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(
+                                onClick = { showClearDialog = true },
+                                modifier = Modifier.testTag("clear_history_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = stringResource(R.string.history_clear_action),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

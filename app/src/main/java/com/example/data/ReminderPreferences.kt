@@ -5,10 +5,12 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.example.R
 import com.example.model.ALL_WEEKDAYS
+import com.example.model.AppThemeStyle
 import com.example.model.DayCycleSummary
 import com.example.model.ReminderPreferencesState
 import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -30,6 +32,7 @@ class ReminderPreferences(private val context: Context) {
             followUpDelayMinutes = prefs.getInt(KEY_FOLLOW_UP_DELAY_MINUTES, DEFAULT_FOLLOW_UP_MINUTES)
                 .coerceIn(10, 60),
             lastAutoUpdateCheckMillis = prefs.getLong(KEY_LAST_AUTO_UPDATE_CHECK, 0L),
+            themeStyle = AppThemeStyle.fromCode(prefs.getString(KEY_THEME_STYLE, AppThemeStyle.SUNSET.code)),
         )
     }
 
@@ -140,6 +143,10 @@ class ReminderPreferences(private val context: Context) {
         }
     }
 
+    fun setThemeStyle(style: AppThemeStyle) {
+        prefs.edit { putString(KEY_THEME_STYLE, style.code) }
+    }
+
     fun recordAutoUpdateCheck(timestampMillis: Long = System.currentTimeMillis()) {
         prefs.edit { putLong(KEY_LAST_AUTO_UPDATE_CHECK, timestampMillis) }
     }
@@ -186,6 +193,27 @@ class ReminderPreferences(private val context: Context) {
         prefs.edit { remove(KEY_COMPLETED_DAY_SLOTS) }
     }
 
+    fun exportHistoryCsv(context: Context, logs: List<ReminderLogEntity>): File {
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val csvFile = File(exportDir, "ciclo-da-agua-historico.csv")
+        csvFile.printWriter(Charsets.UTF_8).use { writer ->
+            writer.println("ID,Slot,Titulo,Mensagem,DataHora,Origem,Concluido")
+            logs.forEach { log ->
+                val dateStr = formatDateTimePtBrForCsv(log.triggeredAtMillis)
+                val slotName = if (log.slotId == "morning") "Manha (09:00)" else "Tarde (18:00)"
+                val cleanTitle = log.title.replace("\"", "\"\"")
+                val cleanMsg = log.message.replace("\"", "\"\"")
+                writer.println("${log.id},\"$slotName\",\"$cleanTitle\",\"$cleanMsg\",\"$dateStr\",${log.source},${log.completed}")
+            }
+        }
+        return csvFile
+    }
+
+    private fun formatDateTimePtBrForCsv(timestampMillis: Long): String {
+        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("pt-BR"))
+        return formatter.format(Date(timestampMillis))
+    }
+
     fun resetDefaults() {
         prefs.edit {
             listOf(ReminderSlot.MORNING, ReminderSlot.EVENING).forEach { slot ->
@@ -201,6 +229,7 @@ class ReminderPreferences(private val context: Context) {
             putLong(KEY_PAUSED_UNTIL, 0L)
             putBoolean(KEY_FOLLOW_UP_ENABLED, true)
             putInt(KEY_FOLLOW_UP_DELAY_MINUTES, DEFAULT_FOLLOW_UP_MINUTES)
+            putString(KEY_THEME_STYLE, AppThemeStyle.SUNSET.code)
         }
     }
 
@@ -289,6 +318,7 @@ class ReminderPreferences(private val context: Context) {
         private const val KEY_FOLLOW_UP_DELAY_MINUTES = "follow_up_delay_minutes"
         private const val KEY_LAST_AUTO_UPDATE_CHECK = "last_auto_update_check"
         private const val KEY_COMPLETED_DAY_SLOTS = "completed_day_slots"
+        private const val KEY_THEME_STYLE = "theme_style"
         private const val DEFAULT_FOLLOW_UP_MINUTES = 20
 
         private val LEGACY_DEFAULT_STRINGS = setOf(

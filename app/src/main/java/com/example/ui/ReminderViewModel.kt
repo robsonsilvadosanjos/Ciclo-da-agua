@@ -10,6 +10,7 @@ import com.example.UpdateCheckState
 import com.example.data.ReminderDatabase
 import com.example.data.ReminderLogEntity
 import com.example.data.ReminderPreferences
+import com.example.model.AppThemeStyle
 import com.example.model.DayCycleSummary
 import com.example.model.HistoryFilter
 import com.example.model.NextReminderInfo
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Calendar
 
 data class ReminderUiState(
@@ -276,6 +278,11 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         preferencesFlow.value = prefs.load()
     }
 
+    fun setThemeStyle(style: AppThemeStyle) {
+        prefs.setThemeStyle(style)
+        preferencesFlow.value = prefs.load()
+    }
+
     fun openEditSlot(slot: ReminderSlot) {
         editingSlotFlow.value = preferencesFlow.value.configFor(slot)
     }
@@ -363,6 +370,10 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             completedDaysFlow.value = emptySet()
             CycleAppWidgetProvider.requestUpdate(appContext)
         }
+    }
+
+    fun exportHistoryCsv(): File {
+        return prefs.exportHistoryCsv(appContext, uiState.value.logs)
     }
 
     fun resetDefaults() {
