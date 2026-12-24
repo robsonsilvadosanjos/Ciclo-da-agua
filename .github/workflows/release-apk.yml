@@ -42,7 +42,9 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${{ github.ref_name }}"
           else
-            TAG="v1.0.${{ github.run_number }}-${{ github.run_attempt }}"
+            APP_VER=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/' || true)
+            APP_VER="${APP_VER:-1.1.0}"
+            TAG="v${APP_VER}-b${{ github.run_number }}"
           fi
           TITLE="Ciclo da Água (${TAG})"
           NOTES="Versão oficial do aplicativo **Ciclo da Água** (lembretes diários às 09:00 e 18:00). Baixe o arquivo \`ciclo-da-agua-debug.apk\` abaixo para instalar no Android."

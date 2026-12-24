@@ -4,7 +4,7 @@
     <!-- Navigation -->
     <string name="nav_home">Início</string>
     <string name="nav_history">Histórico</string>
-    <string name="nav_settings">Ajustes</string>
+    <string name="nav_settings">Configuração</string>
 
     <!-- Notification Channel & Actions -->
     <string name="notification_channel_name">Lembretes Diários (9h e 18h)</string>
@@ -87,7 +87,7 @@
     <string name="history_confirm_clear">Limpar</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Confiabilidade e ajustes</string>
+    <string name="settings_title">Confiabilidade e configuração</string>
     <string name="settings_subtitle">Garanta máxima precisão mesmo em economia de bateria</string>
     <string name="settings_section_system">Proteção do sistema</string>
     <string name="settings_section_behavior">Comportamento do ciclo</string>
@@ -125,4 +125,34 @@
     <string name="cd_banner_evening">Ilustração de entardecer sereno</string>
     <string name="cd_toggle_morning">Ativar ou desativar lembrete das 09:00</string>
     <string name="cd_toggle_evening">Ativar ou desativar lembrete das 18:00</string>
+
+    <!-- App Updates -->
+    <string name="settings_section_updates">Atualizações do app</string>
+    <string name="updates_check_title">Verificar atualizações</string>
+    <string name="updates_current_version_format">Versão instalada: v%1$s</string>
+    <string name="updates_open_releases_title">Página oficial no GitHub</string>
+    <string name="updates_open_releases_desc">Ver todas as versões publicadas e histórico de lançamentos</string>
+    <string name="updates_status_check">Verificar</string>
+    <string name="updates_status_checking">Verificando…</string>
+    <string name="updates_status_uptodate">Atualizado</string>
+    <string name="updates_status_available">Nova versão</string>
+    <string name="updates_status_error">Tentar novamente</string>
+    <string name="updates_home_available_format">Atualização disponível (%1$s) • Toque para baixar</string>
+    <string name="updates_home_uptodate_format">Você está na versão mais recente (v%1$s)</string>
+    <string name="updates_dialog_title_available">Atualização disponível!</string>
+    <string name="updates_dialog_title_uptodate">Aplicativo atualizado</string>
+    <string name="updates_dialog_title_error">Erro ao verificar</string>
+    <string name="updates_dialog_uptodate_body">Você já está usando a versão mais recente (v%1$s). Última publicação encontrada: %2$s.</string>
+    <string name="updates_dialog_available_body">Uma nova versão (%1$s) está disponível! Você está usando a versão v%2$s.</string>
+    <string name="updates_dialog_download_btn">Baixar e instalar</string>
+    <string name="updates_dialog_downloading_title">Baixando atualização…</string>
+    <string name="updates_dialog_downloading_progress">Recebendo %1$s (%2$d%%)</string>
+    <string name="updates_dialog_downloading_indeterminate">Conectando e baixando pacote…</string>
+    <string name="updates_dialog_ready_title">Atualização pronta!</string>
+    <string name="updates_dialog_ready_body">O pacote %1$s foi baixado no aparelho. Toque abaixo para instalar a atualização.</string>
+    <string name="updates_dialog_permission_body">O pacote %1$s foi baixado! Para instalar direto pelo app, ative “Permitir desta fonte” nas configurações do Android.</string>
+    <string name="updates_dialog_grant_permission_btn">Permitir instalação</string>
+    <string name="updates_dialog_install_now_btn">Instalar agora</string>
+    <string name="updates_dialog_open_page_btn">Abrir Releases</string>
+    <string name="updates_dialog_close_btn">Fechar</string>
 </resources>

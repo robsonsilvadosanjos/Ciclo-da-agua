@@ -23,12 +23,16 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +46,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
+import com.example.UpdateCheckState
+import com.example.model.ReminderSlot
 import com.example.ui.ReminderUiState
 import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
@@ -57,9 +64,12 @@ fun SettingsScreen(
     onOpenBatterySettings: () -> Unit,
     onOpenChannelSettings: () -> Unit,
     onToggleAlternating: (Boolean) -> Unit,
+    onSendTest: (ReminderSlot) -> Unit,
     onRescheduleAll: () -> Unit,
     onRunWatchdogNow: () -> Unit,
     onResetDefaults: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onOpenReleasesPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val health = state.health
@@ -76,16 +86,32 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "settings_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.headlineMedium,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    LiquidGlassIconBadge(
+                        icon = Icons.Rounded.Settings,
+                        tint = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        size = 44.dp,
+                        iconSize = 24.dp,
                     )
-                    Text(
-                        text = stringResource(R.string.settings_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -262,6 +288,15 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
+                        val testSlot = state.nextReminder?.slot ?: ReminderSlot.MORNING
+                        ActionRow(
+                            icon = Icons.Rounded.NotificationsActive,
+                            title = stringResource(R.string.home_send_test),
+                            description = "Dispara na hora a notificação do próximo ciclo",
+                            onClick = { onSendTest(testSlot) },
+                            testTag = "send_test_notification_button",
+                        )
+                        RowDivider()
                         ActionRow(
                             icon = Icons.Rounded.Refresh,
                             title = stringResource(R.string.settings_reschedule_btn),
@@ -284,6 +319,99 @@ fun SettingsScreen(
                             description = "Reinicia horários para :00 e textos iniciais",
                             onClick = onResetDefaults,
                             testTag = "reset_defaults_row",
+                        )
+                    }
+                }
+            }
+
+            item(key = "section_updates") {
+                SectionLabel(stringResource(R.string.settings_section_updates))
+                Spacer(modifier = Modifier.height(8.dp))
+                val updateState = state.updateState
+                val isChecking = updateState is UpdateCheckState.Checking || updateState is UpdateCheckState.Downloading
+                val updateDescription = when (updateState) {
+                    is UpdateCheckState.UpdateAvailable ->
+                        stringResource(R.string.updates_home_available_format, updateState.latestTag)
+                    is UpdateCheckState.Downloading ->
+                        stringResource(R.string.updates_dialog_downloading_title)
+                    is UpdateCheckState.ReadyToInstall ->
+                        stringResource(R.string.updates_dialog_ready_body, updateState.latestTag)
+                    is UpdateCheckState.UpToDate ->
+                        stringResource(R.string.updates_home_uptodate_format, updateState.currentVersion)
+                    is UpdateCheckState.Error -> updateState.message
+                    is UpdateCheckState.Checking -> stringResource(R.string.updates_status_checking)
+                    is UpdateCheckState.Idle ->
+                        stringResource(R.string.updates_current_version_format, BuildConfig.VERSION_NAME)
+                }
+
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !isChecking, onClick = onCheckForUpdates)
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                .testTag("check_updates_row"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            IconBadge(Icons.Rounded.SystemUpdate)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.updates_check_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = updateDescription,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (isChecking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                StatusPill(
+                                    label = when (updateState) {
+                                        is UpdateCheckState.UpdateAvailable ->
+                                            stringResource(R.string.updates_status_available)
+                                        is UpdateCheckState.ReadyToInstall ->
+                                            stringResource(R.string.updates_dialog_install_now_btn)
+                                        is UpdateCheckState.UpToDate ->
+                                            stringResource(R.string.updates_status_uptodate)
+                                        is UpdateCheckState.Error ->
+                                            stringResource(R.string.updates_status_error)
+                                        else -> stringResource(R.string.updates_status_check)
+                                    },
+                                    containerColor = if (updateState is UpdateCheckState.UpdateAvailable) {
+                                        MaterialTheme.colorScheme.tertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                    contentColor = if (updateState is UpdateCheckState.UpdateAvailable) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                        }
+                        RowDivider()
+                        ActionRow(
+                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            title = stringResource(R.string.updates_open_releases_title),
+                            description = stringResource(R.string.updates_open_releases_desc),
+                            trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            onClick = onOpenReleasesPage,
+                            testTag = "open_releases_row",
                         )
                     }
                 }

@@ -167,4 +167,58 @@ class ReminderAppTest {
             assertTrue(eveningMsg.contains("é hora de desligar a água", ignoreCase = true))
         }
     }
+
+    @Test
+    fun `app update checker detects newer GitHub release and extracts apk asset`() {
+        assertTrue(AppUpdateChecker.isRemoteVersionNewer("v1.2.0-b20", "1.1.0"))
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.1.0-b16", "1.1.0"))
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.0.15-1", "1.1.0"))
+
+        val sampleJson = """
+            {
+              "tag_name": "v1.2.0-b20",
+              "name": "Ciclo da Água (v1.2.0-b20)",
+              "html_url": "https://github.com/robsonsilvadosanjos/Ciclo-da-gua/releases/tag/v1.2.0-b20",
+              "body": "Melhorias no ciclo",
+              "assets": [
+                {
+                  "name": "ciclo-da-agua-debug.apk",
+                  "size": 10485760,
+                  "browser_download_url": "https://github.com/robsonsilvadosanjos/Ciclo-da-gua/releases/download/v1.2.0-b20/ciclo-da-agua-debug.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val available = AppUpdateChecker.parseReleaseJson(sampleJson, "1.1.0")
+        assertTrue(available is UpdateCheckState.UpdateAvailable)
+        val parsed = available as UpdateCheckState.UpdateAvailable
+        assertEquals("v1.2.0-b20", parsed.latestTag)
+        assertTrue(parsed.downloadUrl.endsWith(".apk"))
+        assertEquals("10.0 MB", AppUpdateChecker.formatApkSizeMb(parsed.apkSizeBytes))
+
+        val upToDate = AppUpdateChecker.parseReleaseJson(sampleJson, "1.2.0")
+        assertTrue(upToDate is UpdateCheckState.UpToDate)
+    }
+
+    @Test
+    fun `in-app updater validates apk header and builds fileprovider install intent`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val updatesDir = java.io.File(context.cacheDir, "updates").apply { mkdirs() }
+        val validApk = java.io.File(updatesDir, "test-valid.apk").apply {
+            writeBytes(byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4, 0, 0))
+        }
+        val invalidFile = java.io.File(updatesDir, "test-invalid.apk").apply {
+            writeText("<html>not an apk</html>")
+        }
+
+        assertTrue(AppUpdateChecker.hasZipMagicHeader(validApk))
+        assertFalse(AppUpdateChecker.hasZipMagicHeader(invalidFile))
+
+        val installIntent = AppUpdateChecker.buildInstallApkIntent(context, validApk)
+        assertEquals(Intent.ACTION_VIEW, installIntent.action)
+        assertEquals("application/vnd.android.package-archive", installIntent.type)
+        assertTrue(installIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertEquals("${context.packageName}.fileprovider", installIntent.data?.authority)
+    }
 }

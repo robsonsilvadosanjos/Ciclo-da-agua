@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,7 +27,6 @@ import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -53,9 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +74,6 @@ fun HomeScreen(
     state: ReminderUiState,
     onToggleSlot: (ReminderSlot, Boolean) -> Unit,
     onEditSlot: (ReminderSlot) -> Unit,
-    onSendTest: (ReminderSlot) -> Unit,
     onRequestNotifications: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -219,40 +213,6 @@ fun HomeScreen(
                     onToggle = { onToggleSlot(ReminderSlot.EVENING, it) },
                     onEdit = { onEditSlot(ReminderSlot.EVENING) },
                 )
-            }
-
-            item(key = "quick_test") {
-                val testSlot = state.nextReminder?.slot ?: ReminderSlot.MORNING
-                LiquidGlassSurface(
-                    shape = RoundedCornerShape(18.dp),
-                    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    onClick = { onSendTest(testSlot) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp)
-                        .semantics { role = Role.Button }
-                        .testTag("send_test_notification_button"),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 15.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.size(10.dp))
-                        Text(
-                            text = stringResource(R.string.home_send_test),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
             }
 
             item(key = "bottom_spacer") {

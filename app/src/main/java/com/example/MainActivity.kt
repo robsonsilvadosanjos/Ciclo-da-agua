@@ -17,8 +17,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,11 +31,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -46,6 +52,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import java.io.File
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -102,8 +110,8 @@ enum class AppDestination(
     SETTINGS(
         route = "settings",
         labelRes = R.string.nav_settings,
-        selectedIcon = Icons.Rounded.Tune,
-        unselectedIcon = Icons.Outlined.Tune,
+        selectedIcon = Icons.Rounded.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
     ),
 }
 
@@ -197,6 +205,36 @@ private fun RitmoApp(
         runCatching { context.startActivity(intent) }
     }
 
+    val openExternalUrl: (String) -> Unit = { url ->
+        AppUpdateChecker.sanitizeHttpsUrl(url)?.let { safeUrl ->
+            val intent = Intent(Intent.ACTION_VIEW, safeUrl.toUri())
+            runCatching { context.startActivity(intent) }
+        }
+    }
+
+    val openUnknownSourcesSettings: () -> Unit = {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = "package:${context.packageName}".toUri()
+            }
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = "package:${context.packageName}".toUri()
+            }
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    val launchApkInstaller: (File) -> Unit = { apkFile ->
+        if (AppUpdateChecker.canInstallUnknownApps(context)) {
+            runCatching {
+                context.startActivity(AppUpdateChecker.buildInstallApkIntent(context, apkFile))
+            }
+        } else {
+            viewModel.refreshInstallPermission()
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (!askedInitialPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             askedInitialPermission = true
@@ -214,6 +252,7 @@ private fun RitmoApp(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshSystemHealth()
+                viewModel.refreshInstallPermission()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -345,10 +384,6 @@ private fun RitmoApp(
                             state = uiState,
                             onToggleSlot = viewModel::toggleSlot,
                             onEditSlot = viewModel::openEditSlot,
-                            onSendTest = { slot ->
-                                viewModel.sendTestNotification(slot)
-                                showSnackbar(testSnackbarMsg)
-                            },
                             onRequestNotifications = requestNotifications,
                             onOpenExactAlarmSettings = openExactAlarmSettings,
                         )
@@ -371,6 +406,10 @@ private fun RitmoApp(
                             onOpenBatterySettings = openBatterySettings,
                             onOpenChannelSettings = openChannelSettings,
                             onToggleAlternating = viewModel::toggleAlternating,
+                            onSendTest = { slot ->
+                                viewModel.sendTestNotification(slot)
+                                showSnackbar(testSnackbarMsg)
+                            },
                             onRescheduleAll = {
                                 viewModel.rescheduleAll()
                                 showSnackbar(rescheduledSnackbarMsg)
@@ -383,6 +422,8 @@ private fun RitmoApp(
                                 viewModel.resetDefaults()
                                 showSnackbar(resetSnackbarMsg)
                             },
+                            onCheckForUpdates = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
+                            onOpenReleasesPage = { openExternalUrl(AppUpdateChecker.REPO_RELEASES_PAGE_URL) },
                         )
                     }
                     }
@@ -401,5 +442,262 @@ private fun RitmoApp(
                 showSnackbar(savedSnackbarMsg)
             },
         )
+    }
+
+    if (uiState.showUpdateDialog) {
+        UpdateCheckDialog(
+            state = uiState.updateState,
+            onDismiss = viewModel::dismissUpdateDialog,
+            onOpenUrl = openExternalUrl,
+            onStartDownload = {
+                viewModel.startInAppUpdateDownload(onReadyToLaunchInstaller = launchApkInstaller)
+            },
+            onOpenInstallPermission = openUnknownSourcesSettings,
+            onInstallApk = launchApkInstaller,
+            onRetry = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
+        )
+    }
+}
+
+@Composable
+private fun UpdateCheckDialog(
+    state: UpdateCheckState,
+    onDismiss: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onStartDownload: () -> Unit,
+    onOpenInstallPermission: () -> Unit,
+    onInstallApk: (File) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val dialogContainer = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    when (state) {
+        is UpdateCheckState.UpdateAvailable -> {
+            val sizeText = AppUpdateChecker.formatApkSizeMb(state.apkSizeBytes)
+            val hasDirectApk = state.downloadUrl.contains(".apk", ignoreCase = true)
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = dialogContainer,
+                shape = RoundedCornerShape(26.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+                title = { Text(stringResource(R.string.updates_dialog_title_available)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(
+                                R.string.updates_dialog_available_body,
+                                state.latestTag,
+                                state.currentVersion,
+                            ),
+                        )
+                        if (sizeText != null) {
+                            Text(
+                                text = "Pacote Android (APK): $sizeText",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (state.releaseNotes.isNotBlank()) {
+                            Text(
+                                text = state.releaseNotes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 4,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (hasDirectApk) {
+                                onStartDownload()
+                            } else {
+                                onDismiss()
+                                onOpenUrl(state.downloadUrl)
+                            }
+                        },
+                        modifier = Modifier.testTag("update_download_button"),
+                    ) {
+                        Text(stringResource(R.string.updates_dialog_download_btn))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.updates_dialog_close_btn))
+                    }
+                },
+            )
+        }
+
+        is UpdateCheckState.Downloading -> {
+            val hasKnownTotal = state.totalBytes > 0L
+            val fraction = if (hasKnownTotal) {
+                (state.downloadedBytes.toFloat() / state.totalBytes.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            val downloadedText = AppUpdateChecker.formatApkSizeMb(state.downloadedBytes) ?: "0.0 MB"
+            AlertDialog(
+                onDismissRequest = {},
+                containerColor = dialogContainer,
+                shape = RoundedCornerShape(26.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+                title = { Text(stringResource(R.string.updates_dialog_downloading_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = if (hasKnownTotal) {
+                                stringResource(
+                                    R.string.updates_dialog_downloading_progress,
+                                    downloadedText,
+                                    (fraction * 100).toInt(),
+                                )
+                            } else {
+                                stringResource(R.string.updates_dialog_downloading_indeterminate)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (hasKnownTotal) {
+                            LinearProgressIndicator(
+                                progress = { fraction },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                },
+                confirmButton = {},
+            )
+        }
+
+        is UpdateCheckState.ReadyToInstall -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = dialogContainer,
+                shape = RoundedCornerShape(26.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                    )
+                },
+                title = { Text(stringResource(R.string.updates_dialog_ready_title)) },
+                text = {
+                    Text(
+                        text = stringResource(
+                            if (state.needsUnknownSourcePermission) {
+                                R.string.updates_dialog_permission_body
+                            } else {
+                                R.string.updates_dialog_ready_body
+                            },
+                            state.latestTag,
+                        ),
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (state.needsUnknownSourcePermission) {
+                                onOpenInstallPermission()
+                            } else {
+                                onInstallApk(File(state.apkPath))
+                            }
+                        },
+                        modifier = Modifier.testTag("update_install_now_button"),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (state.needsUnknownSourcePermission) {
+                                    R.string.updates_dialog_grant_permission_btn
+                                } else {
+                                    R.string.updates_dialog_install_now_btn
+                                },
+                            ),
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.updates_dialog_close_btn))
+                    }
+                },
+            )
+        }
+
+        is UpdateCheckState.UpToDate -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = dialogContainer,
+                shape = RoundedCornerShape(26.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                    )
+                },
+                title = { Text(stringResource(R.string.updates_dialog_title_uptodate)) },
+                text = {
+                    Text(
+                        text = stringResource(
+                            R.string.updates_dialog_uptodate_body,
+                            state.currentVersion,
+                            state.latestTag,
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.updates_dialog_close_btn))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            onDismiss()
+                            onOpenUrl(state.releasePageUrl)
+                        },
+                    ) {
+                        Text(stringResource(R.string.updates_dialog_open_page_btn))
+                    }
+                },
+            )
+        }
+
+        is UpdateCheckState.Error -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                containerColor = dialogContainer,
+                shape = RoundedCornerShape(26.dp),
+                title = { Text(stringResource(R.string.updates_dialog_title_error)) },
+                text = { Text(state.message) },
+                confirmButton = {
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.updates_status_error))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.updates_dialog_close_btn))
+                    }
+                },
+            )
+        }
+
+        else -> Unit
     }
 }
