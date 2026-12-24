@@ -1,0 +1,6 @@
+Crie o arquivo no repositório
+No GitHub, abra o repositório do projeto, clique em Add file e Create new file, e digite o caminho .github/workflows/build-apk.yml
+Cole o conteúdo do workflow
+Cole o YAML abaixo no editor e faça commit na branch main
+Execute e baixe o APK
+Vá na aba Actions para acompanhar a compilação ou rode manualmente via Run workflow; o APK aparecerá na aba Releases
