@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -254,16 +256,16 @@ private fun NextReminderHeroCard(
     val heroShape = RoundedCornerShape(28.dp)
     val heroRimBrush = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.55f),
-            Color.White.copy(alpha = 0.14f),
-            Color.White.copy(alpha = 0.28f),
+            Color.White.copy(alpha = 0.86f),
+            MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f),
+            Color.White.copy(alpha = 0.46f),
         ),
     )
 
     Card(
         shape = heroShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(1.dp, heroRimBrush),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.3.dp, heroRimBrush),
         modifier = Modifier
             .fillMaxWidth()
             .height(216.dp)
@@ -280,20 +282,40 @@ private fun NextReminderHeroCard(
                     .fillMaxSize()
                     .background(Brush.verticalGradient(scrimColors)),
             )
-            // Soft top-edge glass sheen overlay
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.05f),
-                            ),
+            // Crystal glass refraction sheen, curved upper-left meniscus bloom, and inner top lip
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.24f),
+                            Color.White.copy(alpha = 0.02f),
+                            Color.White.copy(alpha = 0.09f),
                         ),
                     ),
-            )
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.30f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.14f, 0f),
+                        radius = size.width * 0.62f,
+                    ),
+                    radius = size.width * 0.62f,
+                    center = Offset(size.width * 0.14f, 0f),
+                )
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.28f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = (size.height * 0.16f).coerceAtLeast(20f),
+                    ),
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -349,13 +371,13 @@ private fun NextReminderHeroCard(
                             )
                             Surface(
                                 shape = RoundedCornerShape(50.dp),
-                                color = Color.White.copy(alpha = 0.22f),
+                                color = Color.White.copy(alpha = 0.24f),
                                 border = BorderStroke(
-                                    0.75.dp,
+                                    0.9.dp,
                                     Brush.linearGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = 0.65f),
-                                            Color.White.copy(alpha = 0.18f),
+                                            Color.White.copy(alpha = 0.85f),
+                                            Color.White.copy(alpha = 0.26f),
                                         ),
                                     ),
                                 ),
@@ -588,7 +610,7 @@ private fun ActionBanner(
         shape = RoundedCornerShape(20.dp),
         tint = containerColor,
         contentColor = contentColor,
-        fillAlpha = 0.72f,
+        fillAlpha = 0.56f,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

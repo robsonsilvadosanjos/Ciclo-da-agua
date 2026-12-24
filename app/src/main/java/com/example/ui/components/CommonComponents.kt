@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -61,48 +62,74 @@ fun AmbientLiquidBackground(
             val w = size.width
             val h = size.height
 
-            // Soft upper-left solar/water refraction glow
+            // Gentle atmospheric wash so glass panes always have depth to refract
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        warmGlow.copy(alpha = if (isDark) 0.08f else 0.05f),
+                        Color.Transparent,
+                        waterGlow.copy(alpha = if (isDark) 0.11f else 0.07f),
+                    ),
+                ),
+            )
+
+            // Upper-left warm sunrise refraction orb
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        warmGlow.copy(alpha = if (isDark) 0.16f else 0.11f),
-                        warmGlow.copy(alpha = if (isDark) 0.05f else 0.03f),
+                        warmGlow.copy(alpha = if (isDark) 0.28f else 0.22f),
+                        warmGlow.copy(alpha = if (isDark) 0.10f else 0.07f),
                         Color.Transparent,
                     ),
-                    center = Offset(w * 0.16f, h * 0.12f),
+                    center = Offset(w * 0.14f, h * 0.11f),
+                    radius = w * 0.82f,
+                ),
+                radius = w * 0.82f,
+                center = Offset(w * 0.14f, h * 0.11f),
+            )
+
+            // Mid-right aquatic twilight refraction orb
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        waterGlow.copy(alpha = if (isDark) 0.32f else 0.22f),
+                        waterGlow.copy(alpha = if (isDark) 0.11f else 0.08f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(w * 0.90f, h * 0.43f),
+                    radius = w * 0.88f,
+                ),
+                radius = w * 0.88f,
+                center = Offset(w * 0.90f, h * 0.43f),
+            )
+
+            // Mid-left cool water mist pool
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        mistGlow.copy(alpha = if (isDark) 0.22f else 0.17f),
+                        mistGlow.copy(alpha = if (isDark) 0.07f else 0.05f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(w * 0.16f, h * 0.68f),
+                    radius = w * 0.72f,
+                ),
+                radius = w * 0.72f,
+                center = Offset(w * 0.16f, h * 0.68f),
+            )
+
+            // Bottom-right soft dusk reflection under navigation dock
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        waterGlow.copy(alpha = if (isDark) 0.24f else 0.18f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(w * 0.76f, h * 0.92f),
                     radius = w * 0.78f,
                 ),
                 radius = w * 0.78f,
-                center = Offset(w * 0.16f, h * 0.12f),
-            )
-
-            // Soft mid-right aquatic twilight glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        waterGlow.copy(alpha = if (isDark) 0.20f else 0.11f),
-                        waterGlow.copy(alpha = if (isDark) 0.06f else 0.03f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(w * 0.88f, h * 0.44f),
-                    radius = w * 0.85f,
-                ),
-                radius = w * 0.85f,
-                center = Offset(w * 0.88f, h * 0.44f),
-            )
-
-            // Soft lower-left sage/water mist glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        mistGlow.copy(alpha = if (isDark) 0.14f else 0.09f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(w * 0.22f, h * 0.86f),
-                    radius = w * 0.75f,
-                ),
-                radius = w * 0.75f,
-                center = Offset(w * 0.22f, h * 0.86f),
+                center = Offset(w * 0.76f, h * 0.92f),
             )
         }
 
@@ -113,19 +140,20 @@ fun AmbientLiquidBackground(
 @Composable
 fun liquidGlassBorder(
     isDark: Boolean = isSystemInDarkTheme(),
-    width: Dp = 1.dp,
+    width: Dp = 1.25.dp,
     highlightAlpha: Float? = null,
 ): BorderStroke {
-    val topAlpha = highlightAlpha ?: if (isDark) 0.24f else 0.86f
-    val bottomAlpha = if (isDark) 0.07f else 0.24f
-    val outlineTint = MaterialTheme.colorScheme.outlineVariant
+    val topAlpha = highlightAlpha ?: if (isDark) 0.38f else 0.96f
+    val bottomAlpha = if (isDark) 0.18f else 0.56f
+    val chromaticTint = MaterialTheme.colorScheme.secondary
 
+    // Multi-stop Fresnel rim: strong top-left glint, soft refracted center, subtle bottom-right counter-glint
     return BorderStroke(
         width = width,
         brush = Brush.linearGradient(
             colors = listOf(
                 Color.White.copy(alpha = topAlpha),
-                outlineTint.copy(alpha = if (isDark) 0.18f else 0.30f),
+                chromaticTint.copy(alpha = if (isDark) 0.18f else 0.18f),
                 Color.White.copy(alpha = bottomAlpha),
             ),
         ),
@@ -139,14 +167,15 @@ fun LiquidGlassSurface(
     tint: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     fillAlpha: Float? = null,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 1.25.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = isSystemInDarkTheme()
-    val resolvedFillAlpha = fillAlpha ?: if (isDark) 0.62f else 0.74f
-    val topSheenAlpha = if (isDark) 0.10f else 0.44f
-    val bottomSheenAlpha = if (isDark) 0.02f else 0.08f
+    val resolvedFillAlpha = fillAlpha ?: if (isDark) 0.44f else 0.46f
+    val topGlossAlpha = if (isDark) 0.16f else 0.58f
+    val midGlossAlpha = if (isDark) 0.03f else 0.14f
+    val bottomRimGlowAlpha = if (isDark) 0.08f else 0.24f
     val glassBorder = liquidGlassBorder(isDark = isDark, width = borderWidth)
 
     val clickModifier = if (onClick != null) {
@@ -161,15 +190,42 @@ fun LiquidGlassSurface(
         modifier = modifier
             .then(clickModifier)
             .background(tint.copy(alpha = resolvedFillAlpha), shape)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = topSheenAlpha),
-                        Color.White.copy(alpha = bottomSheenAlpha),
+            .drawBehind {
+                // Curved glossy liquid refraction sheen across diagonal pane
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = topGlossAlpha),
+                            Color.White.copy(alpha = midGlossAlpha),
+                            Color.White.copy(alpha = bottomRimGlowAlpha),
+                        ),
                     ),
-                ),
-                shape = shape,
-            )
+                )
+                // Soft upper-left curved meniscus specular bloom
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDark) 0.14f else 0.46f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.14f, 0f),
+                        radius = size.width * 0.65f,
+                    ),
+                    radius = size.width * 0.65f,
+                    center = Offset(size.width * 0.14f, 0f),
+                )
+                // Subtle top inner glass lip highlight
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDark) 0.15f else 0.52f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = (size.height * 0.22f).coerceAtLeast(18f),
+                    ),
+                )
+            }
             .border(glassBorder, shape),
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -192,8 +248,8 @@ fun LiquidGlassWell(
         shape = shape,
         tint = tint,
         contentColor = contentColor,
-        fillAlpha = if (isDark) 0.48f else 0.56f,
-        borderWidth = 0.75.dp,
+        fillAlpha = if (isDark) 0.34f else 0.36f,
+        borderWidth = 0.9.dp,
         content = content,
     )
 }
@@ -213,8 +269,8 @@ fun LiquidGlassIconBadge(
         shape = CircleShape,
         tint = tint,
         contentColor = iconTint,
-        fillAlpha = if (isDark) 0.65f else 0.72f,
-        borderWidth = 0.85.dp,
+        fillAlpha = if (isDark) 0.54f else 0.58f,
+        borderWidth = 1.dp,
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -242,11 +298,11 @@ fun StatusPill(
     val isDark = isSystemInDarkTheme()
     val border = if (glassOverlay) {
         BorderStroke(
-            width = 0.75.dp,
+            width = 0.9.dp,
             brush = Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = if (isDark) 0.28f else 0.75f),
-                    Color.White.copy(alpha = if (isDark) 0.08f else 0.22f),
+                    Color.White.copy(alpha = if (isDark) 0.42f else 0.90f),
+                    Color.White.copy(alpha = if (isDark) 0.14f else 0.42f),
                 ),
             ),
         )
@@ -254,30 +310,46 @@ fun StatusPill(
         null
     }
 
+    val pillShape = RoundedCornerShape(50.dp)
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(50.dp),
-        color = if (glassOverlay) containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.82f)) else containerColor,
+        shape = pillShape,
+        color = if (glassOverlay) containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.68f)) else containerColor,
         contentColor = contentColor,
         border = border,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        Box(
+            modifier = if (glassOverlay) {
+                Modifier.background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDark) 0.12f else 0.34f),
+                            Color.Transparent,
+                        ),
+                    ),
+                )
+            } else {
+                Modifier
+            },
         ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(13.dp),
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-            )
         }
     }
 }

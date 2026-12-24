@@ -13,9 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +48,6 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import java.io.File
@@ -64,13 +61,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -82,7 +78,7 @@ import com.example.model.ReminderSlot
 import com.example.ui.ReminderViewModel
 import com.example.ui.components.AmbientLiquidBackground
 import com.example.ui.components.EditSlotSheet
-import com.example.ui.components.liquidGlassBorder
+import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
@@ -273,16 +269,9 @@ private fun RitmoApp(
 
     AmbientLiquidBackground {
         val isDark = isSystemInDarkTheme()
-        val navShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-        val railShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
-        val glassNavTint = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.72f else 0.80f)
-        val glassSheen = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = if (isDark) 0.10f else 0.42f),
-                Color.White.copy(alpha = if (isDark) 0.02f else 0.08f),
-            ),
-        )
-        val navBorder: BorderStroke = liquidGlassBorder(isDark = isDark, width = 1.dp)
+        val navShape = RoundedCornerShape(30.dp)
+        val railShape = RoundedCornerShape(28.dp)
+        val navFillAlpha = if (isDark) 0.50f else 0.52f
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 600.dp
@@ -293,41 +282,52 @@ private fun RitmoApp(
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 bottomBar = {
                     if (!useRail) {
-                        Surface(
-                            shape = navShape,
-                            color = Color.Transparent,
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(navShape)
-                                .background(glassNavTint, navShape)
-                                .background(glassSheen, navShape)
-                                .border(navBorder, navShape),
+                                .navigationBarsPadding()
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                         ) {
-                            NavigationBar(
-                                containerColor = Color.Transparent,
-                                tonalElevation = 0.dp,
+                            LiquidGlassSurface(
+                                shape = navShape,
+                                fillAlpha = navFillAlpha,
+                                borderWidth = 1.25.dp,
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                AppDestination.entries.forEach { destination ->
-                                    val selected = currentDestination == destination
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { currentDestination = destination },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                                contentDescription = stringResource(destination.labelRes),
-                                            )
-                                        },
-                                        label = { Text(stringResource(destination.labelRes)) },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
-                                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                        modifier = Modifier.testTag("nav_${destination.route}"),
-                                    )
+                                NavigationBar(
+                                    containerColor = Color.Transparent,
+                                    tonalElevation = 0.dp,
+                                    windowInsets = WindowInsets(0, 0, 0, 0),
+                                ) {
+                                    AppDestination.entries.forEach { destination ->
+                                        val selected = currentDestination == destination
+                                        NavigationBarItem(
+                                            selected = selected,
+                                            onClick = { currentDestination = destination },
+                                            icon = {
+                                                Icon(
+                                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                                    contentDescription = stringResource(destination.labelRes),
+                                                )
+                                            },
+                                            label = {
+                                                Text(
+                                                    text = stringResource(destination.labelRes),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            ),
+                                            modifier = Modifier.testTag("nav_${destination.route}"),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -340,39 +340,47 @@ private fun RitmoApp(
                         .padding(innerPadding),
                 ) {
                     if (useRail) {
-                        Surface(
-                            shape = railShape,
-                            color = Color.Transparent,
-                            modifier = Modifier
-                                .clip(railShape)
-                                .background(glassNavTint, railShape)
-                                .background(glassSheen, railShape)
-                                .border(navBorder, railShape),
+                        Box(
+                            modifier = Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
                         ) {
-                            NavigationRail(
-                                containerColor = Color.Transparent,
+                            LiquidGlassSurface(
+                                shape = railShape,
+                                fillAlpha = navFillAlpha,
+                                borderWidth = 1.25.dp,
                             ) {
-                                AppDestination.entries.forEach { destination ->
-                                    val selected = currentDestination == destination
-                                    NavigationRailItem(
-                                        selected = selected,
-                                        onClick = { currentDestination = destination },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                                contentDescription = stringResource(destination.labelRes),
-                                            )
-                                        },
-                                        label = { Text(stringResource(destination.labelRes)) },
-                                        colors = NavigationRailItemDefaults.colors(
-                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
-                                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                        modifier = Modifier.testTag("rail_${destination.route}"),
-                                    )
+                                NavigationRail(
+                                    containerColor = Color.Transparent,
+                                    windowInsets = WindowInsets(0, 0, 0, 0),
+                                ) {
+                                    AppDestination.entries.forEach { destination ->
+                                        val selected = currentDestination == destination
+                                        NavigationRailItem(
+                                            selected = selected,
+                                            onClick = { currentDestination = destination },
+                                            icon = {
+                                                Icon(
+                                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                                    contentDescription = stringResource(destination.labelRes),
+                                                )
+                                            },
+                                            label = {
+                                                Text(
+                                                    text = stringResource(destination.labelRes),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            },
+                                            colors = NavigationRailItemDefaults.colors(
+                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            ),
+                                            modifier = Modifier.testTag("rail_${destination.route}"),
+                                        )
+                                    }
                                 }
                             }
                         }
