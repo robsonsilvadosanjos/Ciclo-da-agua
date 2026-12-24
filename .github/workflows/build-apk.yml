@@ -1,6 +1,100 @@
-Crie o arquivo no repositório
-No GitHub, abra o repositório do projeto, clique em Add file e Create new file, e digite o caminho .github/workflows/build-apk.yml
-Cole o conteúdo do workflow
-Cole o YAML abaixo no editor e faça commit na branch main
-Execute e baixe o APK
-Vá na aba Actions para acompanhar a compilação ou rode manualmente via Run workflow; o APK aparecerá na aba Releases
+name: Build APK - Ciclo da Água
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Compilar e publicar APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Aceitar licenças e instalar Android SDK 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
+            || sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;36.0.0" \
+            || true
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Preparar debug.keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+          fi
+          if [ ! -s debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Conceder permissão ao gradlew
+        run: chmod +x gradlew
+
+      - name: Compilar APK (Debug)
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Verificar e preparar APK
+        id: apk
+        run: |
+          APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "APK não encontrado em $APK_SRC"
+            find app/build/outputs -type f || true
+            exit 1
+          fi
+          mkdir -p dist
+          APK_NAME="ciclo-da-agua-v1.0-build-${{ github.run_number }}.apk"
+          cp "$APK_SRC" "dist/${APK_NAME}"
+          ls -lh "dist/${APK_NAME}"
+          echo "apk_path=dist/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Enviar APK como Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.apk_name }}
+          path: ${{ steps.apk.outputs.apk_path }}
+          retention-days: 30
+
+      - name: Publicar APK na aba Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Ciclo da Água v1.0 (Build #${{ github.run_number }})
+          body: |
+            Build automático gerado pelo GitHub Actions.
+            Baixe o arquivo `${{ steps.apk.outputs.apk_name }}` abaixo para instalar no Android.
+          files: ${{ steps.apk.outputs.apk_path }}
+          fail_on_unmatched_files: true
+          make_latest: 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
