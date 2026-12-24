@@ -35,6 +35,8 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -242,6 +244,7 @@ private fun RitmoApp(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+        viewModel.checkForAppUpdatesIfDue()
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -260,6 +263,8 @@ private fun RitmoApp(
     val savedSnackbarMsg = stringResource(R.string.edit_saved_snackbar)
     val workerSnackbarMsg = stringResource(R.string.settings_worker_enqueued_snackbar)
     val resetSnackbarMsg = stringResource(R.string.settings_reset_snackbar)
+    val pauseEnabledSnackbarMsg = stringResource(R.string.home_pause_enabled_snackbar)
+    val pauseResumedSnackbarMsg = stringResource(R.string.home_pause_resumed_snackbar)
 
     val showSnackbar: (String) -> Unit = { message ->
         coroutineScope.launch {
@@ -301,14 +306,24 @@ private fun RitmoApp(
                                 ) {
                                     AppDestination.entries.forEach { destination ->
                                         val selected = currentDestination == destination
+                                        val hasUpdateDot = destination == AppDestination.SETTINGS &&
+                                            uiState.updateState is UpdateCheckState.UpdateAvailable
                                         NavigationBarItem(
                                             selected = selected,
                                             onClick = { currentDestination = destination },
                                             icon = {
-                                                Icon(
-                                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                                    contentDescription = stringResource(destination.labelRes),
-                                                )
+                                                BadgedBox(
+                                                    badge = {
+                                                        if (hasUpdateDot) {
+                                                            Badge(containerColor = MaterialTheme.colorScheme.tertiary)
+                                                        }
+                                                    },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                                        contentDescription = stringResource(destination.labelRes),
+                                                    )
+                                                }
                                             },
                                             label = {
                                                 Text(
@@ -354,14 +369,24 @@ private fun RitmoApp(
                                 ) {
                                     AppDestination.entries.forEach { destination ->
                                         val selected = currentDestination == destination
+                                        val hasUpdateDot = destination == AppDestination.SETTINGS &&
+                                            uiState.updateState is UpdateCheckState.UpdateAvailable
                                         NavigationRailItem(
                                             selected = selected,
                                             onClick = { currentDestination = destination },
                                             icon = {
-                                                Icon(
-                                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                                    contentDescription = stringResource(destination.labelRes),
-                                                )
+                                                BadgedBox(
+                                                    badge = {
+                                                        if (hasUpdateDot) {
+                                                            Badge(containerColor = MaterialTheme.colorScheme.tertiary)
+                                                        }
+                                                    },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                                        contentDescription = stringResource(destination.labelRes),
+                                                    )
+                                                }
                                             },
                                             label = {
                                                 Text(
@@ -392,6 +417,11 @@ private fun RitmoApp(
                             state = uiState,
                             onToggleSlot = viewModel::toggleSlot,
                             onEditSlot = viewModel::openEditSlot,
+                            onToggleTodayCompleted = viewModel::toggleTodaySlotCompleted,
+                            onResumeFromPause = {
+                                viewModel.resumeFromPause()
+                                showSnackbar(pauseResumedSnackbarMsg)
+                            },
                             onRequestNotifications = requestNotifications,
                             onOpenExactAlarmSettings = openExactAlarmSettings,
                         )
@@ -414,6 +444,16 @@ private fun RitmoApp(
                             onOpenBatterySettings = openBatterySettings,
                             onOpenChannelSettings = openChannelSettings,
                             onToggleAlternating = viewModel::toggleAlternating,
+                            onToggleFollowUp = viewModel::toggleFollowUp,
+                            onSelectFollowUpDelay = viewModel::setFollowUpDelayMinutes,
+                            onPauseDays = { days ->
+                                viewModel.pauseForDays(days)
+                                showSnackbar(pauseEnabledSnackbarMsg)
+                            },
+                            onResumeFromPause = {
+                                viewModel.resumeFromPause()
+                                showSnackbar(pauseResumedSnackbarMsg)
+                            },
                             onSendTest = { slot ->
                                 viewModel.sendTestNotification(slot)
                                 showSnackbar(testSnackbarMsg)
@@ -445,8 +485,8 @@ private fun RitmoApp(
             config = slotConfig,
             alternatingEnabled = uiState.preferences.alternatingEnabled,
             onDismiss = viewModel::dismissEditSlot,
-            onSave = { minute, title, messageA, messageB ->
-                viewModel.saveSlot(slotConfig.slot, minute, title, messageA, messageB)
+            onSave = { hour, minute, title, messageA, messageB, daysOfWeek ->
+                viewModel.saveSlot(slotConfig.slot, hour, minute, title, messageA, messageB, daysOfWeek)
                 showSnackbar(savedSnackbarMsg)
             },
         )

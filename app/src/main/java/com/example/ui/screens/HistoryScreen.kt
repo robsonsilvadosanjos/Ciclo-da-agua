@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
@@ -44,6 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ReminderLogEntity
+import com.example.model.DayCycleSummary
 import com.example.model.HistoryFilter
 import com.example.model.ReminderSlot
 import com.example.model.ReminderSource
@@ -154,6 +160,12 @@ fun HistoryScreen(
                 }
             }
 
+            if (state.last7Days.isNotEmpty()) {
+                item(key = "week_overview") {
+                    WeeklyConsistencyCard(days = state.last7Days)
+                }
+            }
+
             item(key = "filter_chips") {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -233,6 +245,152 @@ fun HistoryScreen(
             },
         )
     }
+}
+
+@Composable
+private fun WeeklyConsistencyCard(days: List<DayCycleSummary>) {
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("history_weekly_card"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.history_week_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LegendDot(
+                        color = MaterialTheme.colorScheme.primary,
+                        label = stringResource(R.string.history_week_legend_morning),
+                    )
+                    LegendDot(
+                        color = MaterialTheme.colorScheme.secondary,
+                        label = stringResource(R.string.history_week_legend_evening),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                days.forEach { day ->
+                    val allDone = (!day.morningEnabledOnDay || day.morningCompleted) &&
+                        (!day.eveningEnabledOnDay || day.eveningCompleted) &&
+                        (day.morningEnabledOnDay || day.eveningEnabledOnDay)
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (day.isToday) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f)
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = day.shortDayLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                            color = if (day.isToday) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+
+                        SlotDot(
+                            completed = day.morningCompleted,
+                            enabled = day.morningEnabledOnDay,
+                            activeColor = MaterialTheme.colorScheme.primary,
+                        )
+                        SlotDot(
+                            completed = day.eveningCompleted,
+                            enabled = day.eveningEnabledOnDay,
+                            activeColor = MaterialTheme.colorScheme.secondary,
+                        )
+
+                        if (allDone) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.height(13.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SlotDot(
+    completed: Boolean,
+    enabled: Boolean,
+    activeColor: Color,
+) {
+    val fillColor = when {
+        completed -> activeColor
+        enabled -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+    }
+    val strokeColor = when {
+        completed -> activeColor
+        enabled -> MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+        else -> Color.Transparent
+    }
+    Box(
+        modifier = Modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(fillColor)
+            .border(1.dp, strokeColor, CircleShape),
+    )
 }
 
 @Composable

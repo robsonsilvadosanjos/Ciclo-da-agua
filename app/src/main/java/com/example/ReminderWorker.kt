@@ -24,50 +24,61 @@ class ReminderWorker(
         // Ensure alarms remain registered even after system process kills.
         ReminderScheduler.scheduleAllEnabled(context)
 
-        // Grace-window recovery: if a slot passed within the last 45 minutes and wasn't delivered yet.
-        val cal = Calendar.getInstance().apply { timeInMillis = now }
-        ReminderSlot.entries.forEach { slot ->
-            val config = state.configFor(slot)
-            if (!config.enabled) return@forEach
+        if (!state.isPaused(now)) {
+            // Grace-window recovery: if a slot passed within the last 45 minutes and wasn't delivered yet.
+            val cal = Calendar.getInstance().apply { timeInMillis = now }
+            val todayDayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+            ReminderSlot.entries.forEach { slot ->
+                val config = state.configFor(slot)
+                if (!config.enabled || todayDayOfWeek !in config.daysOfWeek) return@forEach
 
-            val slotCal = Calendar.getInstance().apply {
-                timeInMillis = now
-                set(Calendar.HOUR_OF_DAY, config.hour)
-                set(Calendar.MINUTE, config.minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val elapsedMillis = cal.timeInMillis - slotCal.timeInMillis
-            val deliveryKey = prefs.buildDeliveryKey(slot, now)
+                val slotCal = Calendar.getInstance().apply {
+                    timeInMillis = now
+                    set(Calendar.HOUR_OF_DAY, config.hour)
+                    set(Calendar.MINUTE, config.minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                val elapsedMillis = cal.timeInMillis - slotCal.timeInMillis
+                val deliveryKey = prefs.buildDeliveryKey(slot, now)
 
-            if (
-                elapsedMillis in 0L..GRACE_WINDOW_MILLIS &&
-                prefs.getLastDeliveredKey(slot) != deliveryKey
-            ) {
-                prefs.recordDeliveredKey(slot, deliveryKey)
-                val (message, _) = prefs.resolveMessage(config, state.alternatingEnabled, now)
-                val logId = ReminderDatabase.getInstance(context).reminderLogDao().insert(
-                    ReminderLogEntity(
-                        slotId = slot.id,
+                if (
+                    elapsedMillis in 0L..GRACE_WINDOW_MILLIS &&
+                    prefs.getLastDeliveredKey(slot) != deliveryKey
+                ) {
+                    prefs.recordDeliveredKey(slot, deliveryKey)
+                    val (message, _) = prefs.resolveMessage(config, state.alternatingEnabled, now)
+                    val logId = ReminderDatabase.getInstance(context).reminderLogDao().insert(
+                        ReminderLogEntity(
+                            slotId = slot.id,
+                            title = config.title,
+                            message = message,
+                            triggeredAtMillis = now,
+                            source = ReminderSource.WORKER.code,
+                            completed = false,
+                        ),
+                    )
+                    ReminderNotificationHelper.showReminderNotification(
+                        context = context,
+                        notificationId = ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1),
+                        logId = logId,
+                        slot = slot,
                         title = config.title,
                         message = message,
-                        triggeredAtMillis = now,
-                        source = ReminderSource.WORKER.code,
-                        completed = false,
-                    ),
-                )
-                ReminderNotificationHelper.showReminderNotification(
-                    context = context,
-                    notificationId = ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1),
-                    logId = logId,
-                    slot = slot,
-                    title = config.title,
-                    message = message,
-                )
+                    )
+                    if (state.followUpEnabled && !prefs.isSlotCompletedForDate(slot, now)) {
+                        ReminderScheduler.scheduleFollowUpReminder(
+                            context = context,
+                            slot = slot,
+                            delayMinutes = state.followUpDelayMinutes,
+                        )
+                    }
+                }
             }
         }
 
         prefs.recordWatchdogCheck(now)
+        CycleAppWidgetProvider.requestUpdate(context)
         return Result.success()
     }
 

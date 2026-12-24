@@ -221,4 +221,63 @@ class ReminderAppTest {
         assertTrue(installIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertEquals("${context.packageName}.fileprovider", installIntent.data?.authority)
     }
+
+    @Test
+    fun `custom hour, weekdays, and travel pause compute exact next trigger`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        prefs.resetDefaults()
+
+        // Thursday Dec 24, 2026 at 10:00
+        val thursdayMorning = millisAt(2026, Calendar.DECEMBER, 24, 10, 0)
+        // Schedule only on Mondays and Fridays at 08:30
+        val nextTrigger = ReminderScheduler.calculateNextTriggerMillis(
+            hour = 8,
+            minute = 30,
+            nowMillis = thursdayMorning,
+            daysOfWeek = setOf(Calendar.MONDAY, Calendar.FRIDAY),
+        )
+        val expectedFriday = millisAt(2026, Calendar.DECEMBER, 25, 8, 30)
+        assertEquals(expectedFriday, nextTrigger)
+
+        // Pause until Dec 27 00:00 skips Friday Dec 25 and lands on Monday Dec 28
+        val pauseUntil = millisAt(2026, Calendar.DECEMBER, 27, 0, 0)
+        val afterPauseTrigger = ReminderScheduler.calculateNextTriggerMillis(
+            hour = 8,
+            minute = 30,
+            nowMillis = thursdayMorning,
+            daysOfWeek = setOf(Calendar.MONDAY, Calendar.FRIDAY),
+            notBeforeMillis = pauseUntil,
+        )
+        val expectedMonday = millisAt(2026, Calendar.DECEMBER, 28, 8, 30)
+        assertEquals(expectedMonday, afterPauseTrigger)
+    }
+
+    @Test
+    fun `daily completion updates streak and 7 day summary accurately`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        prefs.resetDefaults()
+        prefs.clearCompletedHistory()
+
+        val today = millisAt(2026, Calendar.DECEMBER, 24, 12, 0)
+        val yesterday = millisAt(2026, Calendar.DECEMBER, 23, 12, 0)
+        val state = prefs.load()
+
+        assertEquals(0, prefs.calculateCurrentStreak(state, today))
+
+        // Mark both morning and evening completed yesterday and today -> streak = 2
+        prefs.setSlotCompletedForDate(ReminderSlot.MORNING, true, yesterday)
+        prefs.setSlotCompletedForDate(ReminderSlot.EVENING, true, yesterday)
+        prefs.setSlotCompletedForDate(ReminderSlot.MORNING, true, today)
+        prefs.setSlotCompletedForDate(ReminderSlot.EVENING, true, today)
+
+        assertEquals(2, prefs.calculateCurrentStreak(state, today))
+
+        val summary = prefs.buildLast7DaysSummary(state, today)
+        assertEquals(7, summary.size)
+        assertTrue(summary.last().isToday)
+        assertTrue(summary.last().morningCompleted)
+        assertTrue(summary.last().eveningCompleted)
+    }
 }

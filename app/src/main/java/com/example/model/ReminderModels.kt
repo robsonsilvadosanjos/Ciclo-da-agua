@@ -1,5 +1,17 @@
 package com.example.model
 
+import java.util.Calendar
+
+val ALL_WEEKDAYS: Set<Int> = setOf(
+    Calendar.SUNDAY,
+    Calendar.MONDAY,
+    Calendar.TUESDAY,
+    Calendar.WEDNESDAY,
+    Calendar.THURSDAY,
+    Calendar.FRIDAY,
+    Calendar.SATURDAY,
+)
+
 enum class ReminderSlot(
     val id: String,
     val defaultHour: Int,
@@ -40,9 +52,13 @@ data class SlotConfig(
     val title: String,
     val messageA: String,
     val messageB: String,
+    val daysOfWeek: Set<Int> = ALL_WEEKDAYS,
 ) {
     val formattedTime: String
         get() = "%02d:%02d".format(hour, minute)
+
+    val isEveryDay: Boolean
+        get() = daysOfWeek.size >= ALL_WEEKDAYS.size
 }
 
 data class ReminderPreferencesState(
@@ -50,12 +66,19 @@ data class ReminderPreferencesState(
     val evening: SlotConfig,
     val alternatingEnabled: Boolean,
     val lastWatchdogCheckMillis: Long,
+    val pausedUntilMillis: Long = 0L,
+    val followUpEnabled: Boolean = true,
+    val followUpDelayMinutes: Int = 20,
+    val lastAutoUpdateCheckMillis: Long = 0L,
 ) {
     fun configFor(slot: ReminderSlot): SlotConfig =
         when (slot) {
             ReminderSlot.MORNING -> morning
             ReminderSlot.EVENING -> evening
         }
+
+    fun isPaused(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        pausedUntilMillis > nowMillis
 }
 
 data class SystemHealthState(
@@ -71,4 +94,14 @@ data class NextReminderInfo(
     val isToday: Boolean,
     val messagePreview: String,
     val usingVariantB: Boolean,
+)
+
+data class DayCycleSummary(
+    val dateKey: String,
+    val shortDayLabel: String,
+    val isToday: Boolean,
+    val morningEnabledOnDay: Boolean,
+    val eveningEnabledOnDay: Boolean,
+    val morningCompleted: Boolean,
+    val eveningCompleted: Boolean,
 )

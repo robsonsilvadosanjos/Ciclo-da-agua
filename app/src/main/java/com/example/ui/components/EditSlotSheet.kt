@@ -1,6 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,24 +11,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,8 +51,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.ALL_WEEKDAYS
 import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
+import java.util.Calendar
+
+private val WEEKDAY_OPTIONS = listOf(
+    Calendar.SUNDAY to "D",
+    Calendar.MONDAY to "S",
+    Calendar.TUESDAY to "T",
+    Calendar.WEDNESDAY to "Q",
+    Calendar.THURSDAY to "Q",
+    Calendar.FRIDAY to "S",
+    Calendar.SATURDAY to "S",
+)
+
+private val MON_TO_FRI = setOf(
+    Calendar.MONDAY,
+    Calendar.TUESDAY,
+    Calendar.WEDNESDAY,
+    Calendar.THURSDAY,
+    Calendar.FRIDAY,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,13 +80,23 @@ fun EditSlotSheet(
     config: SlotConfig,
     alternatingEnabled: Boolean,
     onDismiss: () -> Unit,
-    onSave: (minute: Int, title: String, messageA: String, messageB: String) -> Unit,
+    onSave: (
+        hour: Int,
+        minute: Int,
+        title: String,
+        messageA: String,
+        messageB: String,
+        daysOfWeek: Set<Int>,
+    ) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var hour by remember(config) { mutableIntStateOf(config.hour) }
     var minute by remember(config) { mutableIntStateOf(config.minute) }
     var title by remember(config) { mutableStateOf(config.title) }
     var messageA by remember(config) { mutableStateOf(config.messageA) }
     var messageB by remember(config) { mutableStateOf(config.messageB) }
+    var selectedDays by remember(config) { mutableStateOf(config.daysOfWeek) }
+    var showExactTimePicker by remember { mutableStateOf(false) }
 
     val isMorning = config.slot == ReminderSlot.MORNING
     val accentContainer = if (isMorning) {
@@ -94,7 +136,7 @@ fun EditSlotSheet(
                     size = 44.dp,
                     iconSize = 22.dp,
                 )
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(
                             if (isMorning) R.string.edit_sheet_title_morning else R.string.edit_sheet_title_evening,
@@ -102,62 +144,165 @@ fun EditSlotSheet(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        text = "%02d:%02d".format(config.hour, minute),
+                        text = "%02d:%02d".format(hour, minute),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
-            // Minute picker stepper
+            // Full hour + minute stepper + exact clock picker button
             LiquidGlassWell(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = stringResource(R.string.edit_field_minute),
+                            text = stringResource(R.string.edit_field_time),
                             style = MaterialTheme.typography.labelLarge,
                         )
-                        Text(
-                            text = "Base fixa: %02dh".format(config.hour),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = accentContainer.copy(alpha = 0.85f),
+                            contentColor = accentContent,
+                            onClick = { showExactTimePicker = true },
+                            modifier = Modifier.testTag("open_exact_time_picker"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "%02d:%02d".format(hour, minute),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        TimeUnitStepper(
+                            label = stringResource(R.string.edit_field_hour),
+                            valueText = "%02dh".format(hour),
+                            onMinus = { hour = (hour + 23) % 24 },
+                            onPlus = { hour = (hour + 1) % 24 },
+                            minusTag = "hour_minus_button",
+                            plusTag = "hour_plus_button",
+                            modifier = Modifier.weight(1f),
+                        )
+                        TimeUnitStepper(
+                            label = stringResource(R.string.edit_field_minute),
+                            valueText = "%02dm".format(minute),
+                            onMinus = { minute = if (minute < 5) 55 else minute - 5 },
+                            onPlus = { minute = if (minute >= 55) 0 else minute + 5 },
+                            minusTag = "minute_minus_button",
+                            plusTag = "minute_plus_button",
+                            modifier = Modifier.weight(1f),
                         )
                     }
+                }
+            }
+
+            // Weekdays selector
+            LiquidGlassWell(
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilledTonalIconButton(
-                            onClick = { minute = if (minute == 0) 55 else (minute - 5).coerceAtLeast(0) },
-                            modifier = Modifier.testTag("minute_minus_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Remove,
-                                contentDescription = "Diminuir 5 minutos",
+                        Text(
+                            text = stringResource(R.string.edit_field_days),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(
+                                selected = selectedDays.size == ALL_WEEKDAYS.size,
+                                onClick = { selectedDays = ALL_WEEKDAYS },
+                                label = { Text(stringResource(R.string.edit_days_everyday)) },
+                            )
+                            FilterChip(
+                                selected = selectedDays == MON_TO_FRI,
+                                onClick = { selectedDays = MON_TO_FRI },
+                                label = { Text(stringResource(R.string.edit_days_weekdays)) },
                             )
                         }
-                        Text(
-                            text = "%02d:%02d".format(config.hour, minute),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                        FilledTonalIconButton(
-                            onClick = { minute = if (minute >= 55) 0 else (minute + 5).coerceAtMost(59) },
-                            modifier = Modifier.testTag("minute_plus_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = "Aumentar 5 minutos",
-                            )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        WEEKDAY_OPTIONS.forEach { (dayConst, shortLetter) ->
+                            val selected = dayConst in selectedDays
+                            Surface(
+                                shape = CircleShape,
+                                color = if (selected) {
+                                    accentContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f)
+                                },
+                                contentColor = if (selected) {
+                                    accentContent
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    },
+                                ),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .padding(4.dp)
+                                    .clickable {
+                                        if (selected && selectedDays.size > 1) {
+                                            selectedDays = selectedDays - dayConst
+                                        } else if (!selected) {
+                                            selectedDays = selectedDays + dayConst
+                                        }
+                                    }
+                                    .testTag("weekday_chip_$dayConst"),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = shortLetter,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        ),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -218,7 +363,7 @@ fun EditSlotSheet(
                 }
                 Button(
                     onClick = {
-                        onSave(minute, title, messageA, messageB)
+                        onSave(hour, minute, title, messageA, messageB, selectedDays)
                     },
                     enabled = title.isNotBlank() && messageA.isNotBlank(),
                     modifier = Modifier
@@ -229,6 +374,87 @@ fun EditSlotSheet(
                 ) {
                     Text(stringResource(R.string.edit_save))
                 }
+            }
+        }
+    }
+
+    if (showExactTimePicker) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = hour,
+            initialMinute = minute,
+            is24Hour = true,
+        )
+        AlertDialog(
+            onDismissRequest = { showExactTimePicker = false },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+            shape = RoundedCornerShape(26.dp),
+            title = { Text(stringResource(R.string.edit_field_time)) },
+            text = { TimePicker(state = timePickerState) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        hour = timePickerState.hour
+                        minute = timePickerState.minute
+                        showExactTimePicker = false
+                    },
+                ) {
+                    Text("Aplicar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExactTimePicker = false }) {
+                    Text(stringResource(R.string.edit_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun TimeUnitStepper(
+    label: String,
+    valueText: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    minusTag: String,
+    plusTag: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            FilledTonalIconButton(
+                onClick = onMinus,
+                modifier = Modifier.testTag(minusTag),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Remove,
+                    contentDescription = "Diminuir $label",
+                )
+            }
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
+            FilledTonalIconButton(
+                onClick = onPlus,
+                modifier = Modifier.testTag(plusTag),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "Aumentar $label",
+                )
             }
         }
     }

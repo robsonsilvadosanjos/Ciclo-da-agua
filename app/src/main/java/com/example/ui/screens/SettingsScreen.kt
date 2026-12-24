@@ -22,8 +22,10 @@ import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
@@ -32,7 +34,10 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +60,9 @@ import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatDateTimePtBr
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -64,6 +72,10 @@ fun SettingsScreen(
     onOpenBatterySettings: () -> Unit,
     onOpenChannelSettings: () -> Unit,
     onToggleAlternating: (Boolean) -> Unit,
+    onToggleFollowUp: (Boolean) -> Unit,
+    onSelectFollowUpDelay: (Int) -> Unit,
+    onPauseDays: (Int) -> Unit,
+    onResumeFromPause: () -> Unit,
     onSendTest: (ReminderSlot) -> Unit,
     onRescheduleAll: () -> Unit,
     onRunWatchdogNow: () -> Unit,
@@ -73,6 +85,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val health = state.health
+    val isPaused = state.preferences.isPaused(state.nowMillis)
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -267,6 +280,126 @@ fun SettingsScreen(
                                 modifier = Modifier.testTag("toggle_alternating_mode"),
                             )
                         }
+
+                        RowDivider()
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                IconBadge(Icons.Rounded.NotificationsActive)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_followup_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.settings_followup_desc,
+                                            state.preferences.followUpDelayMinutes,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = state.preferences.followUpEnabled,
+                                    onCheckedChange = onToggleFollowUp,
+                                    modifier = Modifier.testTag("toggle_follow_up_mode"),
+                                )
+                            }
+                            if (state.preferences.followUpEnabled) {
+                                Row(
+                                    modifier = Modifier.padding(start = 54.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    listOf(15, 20, 30).forEach { minutes ->
+                                        FilterChip(
+                                            selected = state.preferences.followUpDelayMinutes == minutes,
+                                            onClick = { onSelectFollowUpDelay(minutes) },
+                                            label = { Text("$minutes min") },
+                                            modifier = Modifier.testTag("followup_delay_$minutes"),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        RowDivider()
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            val dateFmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                IconBadge(Icons.Rounded.PauseCircle)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_pause_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = if (isPaused) {
+                                            stringResource(
+                                                R.string.settings_pause_desc_active,
+                                                dateFmt.format(Date(state.preferences.pausedUntilMillis)),
+                                            )
+                                        } else {
+                                            stringResource(R.string.settings_pause_desc_idle)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.padding(start = 54.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (isPaused) {
+                                    FilterChip(
+                                        selected = true,
+                                        onClick = onResumeFromPause,
+                                        label = { Text(stringResource(R.string.settings_pause_resume_btn)) },
+                                        modifier = Modifier.testTag("settings_resume_pause_btn"),
+                                    )
+                                } else {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { onPauseDays(1) },
+                                        label = { Text(stringResource(R.string.settings_pause_today_btn)) },
+                                        modifier = Modifier.testTag("settings_pause_today_btn"),
+                                    )
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { onPauseDays(3) },
+                                        label = { Text(stringResource(R.string.settings_pause_3days_btn)) },
+                                        modifier = Modifier.testTag("settings_pause_3days_btn"),
+                                    )
+                                }
+                            }
+                        }
+
                         RowDivider()
                         ActionRow(
                             icon = Icons.Rounded.Tune,
@@ -288,19 +421,26 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        val testSlot = state.nextReminder?.slot ?: ReminderSlot.MORNING
                         ActionRow(
-                            icon = Icons.Rounded.NotificationsActive,
-                            title = stringResource(R.string.home_send_test),
-                            description = "Dispara na hora a notificação do próximo ciclo",
-                            onClick = { onSendTest(testSlot) },
-                            testTag = "send_test_notification_button",
+                            icon = Icons.Rounded.WbSunny,
+                            title = "${stringResource(R.string.settings_test_morning_btn)} (${state.preferences.morning.formattedTime})",
+                            description = "Dispara na hora o lembrete de ligar a água",
+                            onClick = { onSendTest(ReminderSlot.MORNING) },
+                            testTag = "send_test_morning_button",
+                        )
+                        RowDivider()
+                        ActionRow(
+                            icon = Icons.Rounded.NightsStay,
+                            title = "${stringResource(R.string.settings_test_evening_btn)} (${state.preferences.evening.formattedTime})",
+                            description = "Dispara na hora o lembrete de desligar a água",
+                            onClick = { onSendTest(ReminderSlot.EVENING) },
+                            testTag = "send_test_evening_button",
                         )
                         RowDivider()
                         ActionRow(
                             icon = Icons.Rounded.Refresh,
                             title = stringResource(R.string.settings_reschedule_btn),
-                            description = "Atualiza 09:00 e 18:00 no AlarmManager",
+                            description = "Atualiza os horários no AlarmManager",
                             onClick = onRescheduleAll,
                             testTag = "reschedule_alarms_row",
                         )
@@ -316,7 +456,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.Restore,
                             title = stringResource(R.string.settings_reset_defaults_btn),
-                            description = "Reinicia horários para :00 e textos iniciais",
+                            description = "Reinicia horários para 09:00 e 18:00 com textos padrão",
                             onClick = onResetDefaults,
                             testTag = "reset_defaults_row",
                         )
@@ -341,7 +481,11 @@ fun SettingsScreen(
                     is UpdateCheckState.Error -> updateState.message
                     is UpdateCheckState.Checking -> stringResource(R.string.updates_status_checking)
                     is UpdateCheckState.Idle ->
-                        stringResource(R.string.updates_current_version_format, BuildConfig.VERSION_NAME)
+                        stringResource(
+                            R.string.updates_current_version_format,
+                            BuildConfig.VERSION_NAME,
+                            BuildConfig.VERSION_CODE,
+                        )
                 }
 
                 LiquidGlassSurface(
@@ -412,6 +556,58 @@ fun SettingsScreen(
                             trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                             onClick = onOpenReleasesPage,
                             testTag = "open_releases_row",
+                        )
+                    }
+                }
+            }
+
+            item(key = "app_version_footer_card") {
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("app_version_footer_card"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        LiquidGlassIconBadge(
+                            icon = Icons.Rounded.WaterDrop,
+                            tint = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            size = 40.dp,
+                            iconSize = 20.dp,
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_version_card_title,
+                                    stringResource(R.string.app_name),
+                                    BuildConfig.VERSION_NAME,
+                                    BuildConfig.VERSION_CODE,
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_version_card_subtitle,
+                                    BuildConfig.VERSION_CODE,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        StatusPill(
+                            label = "v${BuildConfig.VERSION_NAME}",
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

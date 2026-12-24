@@ -26,10 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Verified
@@ -59,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.ReminderPreferences
 import com.example.model.NextReminderInfo
 import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
@@ -70,18 +75,24 @@ import com.example.ui.components.LiquidGlassWell
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatClockTime
 import com.example.ui.components.formatCountdown
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
     state: ReminderUiState,
     onToggleSlot: (ReminderSlot, Boolean) -> Unit,
     onEditSlot: (ReminderSlot) -> Unit,
+    onToggleTodayCompleted: (ReminderSlot) -> Unit,
+    onResumeFromPause: () -> Unit,
     onRequestNotifications: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val morningPreview = state.morningPreview
     val eveningPreview = state.eveningPreview
+    val isTravelPaused = state.preferences.isPaused(state.nowMillis)
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -114,18 +125,26 @@ fun HomeScreen(
                     }
                     StatusPill(
                         label = stringResource(
-                            if (state.health.exactAlarmsGranted) R.string.home_badge_exact else R.string.home_badge_standard,
+                            when {
+                                isTravelPaused -> R.string.home_badge_travel_pause
+                                state.health.exactAlarmsGranted -> R.string.home_badge_exact
+                                else -> R.string.home_badge_standard
+                            },
                         ),
-                        icon = if (state.health.exactAlarmsGranted) Icons.Rounded.Verified else Icons.Rounded.Schedule,
-                        containerColor = if (state.health.exactAlarmsGranted) {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        icon = when {
+                            isTravelPaused -> Icons.Rounded.PauseCircle
+                            state.health.exactAlarmsGranted -> Icons.Rounded.Verified
+                            else -> Icons.Rounded.Schedule
                         },
-                        contentColor = if (state.health.exactAlarmsGranted) {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = when {
+                            isTravelPaused -> MaterialTheme.colorScheme.secondaryContainer
+                            state.health.exactAlarmsGranted -> MaterialTheme.colorScheme.tertiaryContainer
+                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        contentColor = when {
+                            isTravelPaused -> MaterialTheme.colorScheme.onSecondaryContainer
+                            state.health.exactAlarmsGranted -> MaterialTheme.colorScheme.onTertiaryContainer
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     )
                 }
@@ -136,7 +155,31 @@ fun HomeScreen(
                     nextReminder = state.nextReminder,
                     nowMillis = state.nowMillis,
                     watchdogActive = state.health.watchdogEnqueued,
+                    isTravelPaused = isTravelPaused,
                 )
+            }
+
+            item(key = "travel_pause_banner") {
+                AnimatedVisibility(
+                    visible = isTravelPaused,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    val dateFmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
+                    ActionBanner(
+                        icon = Icons.Rounded.PauseCircle,
+                        title = stringResource(
+                            R.string.home_pause_banner_title,
+                            dateFmt.format(Date(state.preferences.pausedUntilMillis)),
+                        ),
+                        description = stringResource(R.string.home_pause_banner_desc),
+                        actionLabel = stringResource(R.string.home_pause_resume_btn),
+                        onClick = onResumeFromPause,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        testTag = "resume_travel_pause_banner_btn",
+                    )
+                }
             }
 
             item(key = "permission_banner") {
@@ -169,6 +212,17 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+
+            item(key = "today_quick_card") {
+                TodayCycleSummaryCard(
+                    morningConfig = state.preferences.morning,
+                    eveningConfig = state.preferences.evening,
+                    morningDone = state.morningCompletedToday,
+                    eveningDone = state.eveningCompletedToday,
+                    streakDays = state.currentStreakDays,
+                    onToggleTodayCompleted = onToggleTodayCompleted,
+                )
             }
 
             item(key = "schedules_header") {
@@ -225,10 +279,159 @@ fun HomeScreen(
 }
 
 @Composable
+private fun TodayCycleSummaryCard(
+    morningConfig: SlotConfig,
+    eveningConfig: SlotConfig,
+    morningDone: Boolean,
+    eveningDone: Boolean,
+    streakDays: Int,
+    onToggleTodayCompleted: (ReminderSlot) -> Unit,
+) {
+    val streakLabel = when {
+        streakDays >= 2 -> stringResource(R.string.home_streak_format, streakDays)
+        streakDays == 1 -> stringResource(R.string.home_streak_one)
+        else -> stringResource(R.string.home_streak_zero)
+    }
+
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("home_today_summary_card"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_section_today),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                StatusPill(
+                    label = streakLabel,
+                    icon = if (streakDays > 0) Icons.Rounded.LocalFireDepartment else Icons.Rounded.Verified,
+                    containerColor = if (streakDays > 0) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    contentColor = if (streakDays > 0) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TodayQuickActionTile(
+                    timeText = morningConfig.formattedTime,
+                    title = if (morningDone) {
+                        stringResource(R.string.notification_action_done_morning)
+                    } else {
+                        stringResource(R.string.home_today_morning_action)
+                    },
+                    done = morningDone,
+                    accentContainer = MaterialTheme.colorScheme.primaryContainer,
+                    accentContent = MaterialTheme.colorScheme.onPrimaryContainer,
+                    onClick = { onToggleTodayCompleted(ReminderSlot.MORNING) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("today_toggle_morning"),
+                )
+                TodayQuickActionTile(
+                    timeText = eveningConfig.formattedTime,
+                    title = if (eveningDone) {
+                        stringResource(R.string.notification_action_done_evening)
+                    } else {
+                        stringResource(R.string.home_today_evening_action)
+                    },
+                    done = eveningDone,
+                    accentContainer = MaterialTheme.colorScheme.secondaryContainer,
+                    accentContent = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = { onToggleTodayCompleted(ReminderSlot.EVENING) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("today_toggle_evening"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayQuickActionTile(
+    timeText: String,
+    title: String,
+    done: Boolean,
+    accentContainer: Color,
+    accentContent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tileTint = if (done) MaterialTheme.colorScheme.tertiaryContainer else accentContainer
+    val tileContent = if (done) MaterialTheme.colorScheme.onTertiaryContainer else accentContent
+
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(18.dp),
+        tint = tileTint,
+        contentColor = tileContent,
+        fillAlpha = if (done) 0.64f else 0.44f,
+        borderWidth = 1.dp,
+        onClick = onClick,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = tileContent,
+                modifier = Modifier.size(22.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "$timeText • ${stringResource(if (done) R.string.home_today_done_badge else R.string.home_today_pending_badge)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tileContent.copy(alpha = 0.80f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun NextReminderHeroCard(
     nextReminder: NextReminderInfo?,
     nowMillis: Long,
     watchdogActive: Boolean,
+    isTravelPaused: Boolean,
 ) {
     val isMorning = nextReminder?.slot != ReminderSlot.EVENING
     val bannerRes = if (isMorning) {
@@ -330,7 +533,7 @@ private fun NextReminderHeroCard(
                 ) {
                     StatusPill(
                         label = stringResource(R.string.home_next_reminder_label),
-                        icon = if (nextReminder == null) {
+                        icon = if (nextReminder == null || isTravelPaused) {
                             Icons.Rounded.AlarmOff
                         } else if (isMorning) {
                             Icons.Rounded.WbSunny
@@ -352,9 +555,13 @@ private fun NextReminderHeroCard(
                 }
 
                 if (nextReminder != null) {
-                    val dayText = stringResource(
-                        if (nextReminder.isToday) R.string.home_today_label else R.string.home_tomorrow_label,
-                    )
+                    val dayText = if (nextReminder.isToday) {
+                        stringResource(R.string.home_today_label)
+                    } else {
+                        val fmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
+                        val tomorrow = formatDateIsTomorrow(nextReminder.triggerAtMillis, nowMillis)
+                        if (tomorrow) stringResource(R.string.home_tomorrow_label) else fmt.format(Date(nextReminder.triggerAtMillis))
+                    }
                     val countdown = formatCountdown(nextReminder.triggerAtMillis, nowMillis)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
@@ -421,6 +628,16 @@ private fun NextReminderHeroCard(
     }
 }
 
+private fun formatDateIsTomorrow(targetMillis: Long, nowMillis: Long): Boolean {
+    val tomorrowCal = java.util.Calendar.getInstance().apply {
+        timeInMillis = nowMillis
+        add(java.util.Calendar.DAY_OF_YEAR, 1)
+    }
+    val targetCal = java.util.Calendar.getInstance().apply { timeInMillis = targetMillis }
+    return tomorrowCal.get(java.util.Calendar.YEAR) == targetCal.get(java.util.Calendar.YEAR) &&
+        tomorrowCal.get(java.util.Calendar.DAY_OF_YEAR) == targetCal.get(java.util.Calendar.DAY_OF_YEAR)
+}
+
 @Composable
 private fun ScheduleSlotCard(
     config: SlotConfig,
@@ -449,10 +666,17 @@ private fun ScheduleSlotCard(
     val slotLabel = stringResource(
         if (isMorning) R.string.home_slot_morning else R.string.home_slot_evening,
     )
-    val cycleNote = when {
+    val baseCycleNote = when {
         !alternatingEnabled -> stringResource(R.string.home_cycle_note_fixed)
         usingVariantB -> stringResource(R.string.home_cycle_note_b)
         else -> stringResource(R.string.home_cycle_note_morning)
+    }
+    val cycleNote = if (config.isEveryDay) {
+        baseCycleNote
+    } else {
+        val daysSummary = config.daysOfWeek.sorted()
+            .joinToString("·") { ReminderPreferences.shortWeekdayLabel(it) }
+        "$daysSummary • $baseCycleNote"
     }
 
     LiquidGlassSurface(

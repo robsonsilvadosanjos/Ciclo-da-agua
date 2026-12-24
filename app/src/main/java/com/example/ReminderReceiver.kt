@@ -12,6 +12,7 @@ import com.example.model.ReminderSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class ReminderReceiver : BroadcastReceiver() {
 
@@ -31,6 +32,15 @@ class ReminderReceiver : BroadcastReceiver() {
                         source = ReminderSource.ALARM,
                         reschedule = false,
                         isSnoozeFire = true,
+                        isFollowUpFire = false,
+                    )
+                    ACTION_FOLLOW_UP_FIRE -> handleFireReminder(
+                        context = appContext,
+                        intent = intent,
+                        source = ReminderSource.ALARM,
+                        reschedule = false,
+                        isSnoozeFire = false,
+                        isFollowUpFire = true,
                     )
                     ACTION_TEST_REMINDER -> handleFireReminder(
                         context = appContext,
@@ -38,6 +48,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         source = ReminderSource.TEST,
                         reschedule = false,
                         isSnoozeFire = false,
+                        isFollowUpFire = false,
                     )
                     else -> handleFireReminder(
                         context = appContext,
@@ -45,6 +56,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         source = ReminderSource.ALARM,
                         reschedule = true,
                         isSnoozeFire = false,
+                        isFollowUpFire = false,
                     )
                 }
             } finally {
@@ -56,12 +68,18 @@ class ReminderReceiver : BroadcastReceiver() {
     private suspend fun handleMarkDone(context: Context, intent: Intent) {
         val logId = intent.getLongExtra(EXTRA_LOG_ID, -1L)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
+        val slot = ReminderSlot.fromId(intent.getStringExtra(EXTRA_SLOT_ID))
+
         if (logId > 0L) {
             ReminderDatabase.getInstance(context).reminderLogDao().updateCompleted(logId, true)
         }
+        ReminderPreferences(context).setSlotCompletedForDate(slot, true)
+        ReminderScheduler.cancelFollowUpReminder(context, slot)
+        ReminderScheduler.cancelSnoozeReminder(context, slot)
         if (notificationId != -1) {
             NotificationManagerCompat.from(context).cancel(notificationId)
         }
+        CycleAppWidgetProvider.requestUpdate(context)
     }
 
     private fun handleSnooze(context: Context, intent: Intent) {
@@ -70,6 +88,7 @@ class ReminderReceiver : BroadcastReceiver() {
         if (notificationId != -1) {
             NotificationManagerCompat.from(context).cancel(notificationId)
         }
+        ReminderScheduler.cancelFollowUpReminder(context, slot)
         ReminderScheduler.scheduleSnoozeReminder(context, slot)
     }
 
@@ -79,18 +98,36 @@ class ReminderReceiver : BroadcastReceiver() {
         source: ReminderSource,
         reschedule: Boolean,
         isSnoozeFire: Boolean,
+        isFollowUpFire: Boolean,
     ) {
         val slot = ReminderSlot.fromId(intent.getStringExtra(EXTRA_SLOT_ID))
         val prefs = ReminderPreferences(context)
         val state = prefs.load()
         val config = state.configFor(slot)
+        val now = System.currentTimeMillis()
 
-        if (source == ReminderSource.ALARM && !isSnoozeFire && !config.enabled) {
-            return
+        if (source == ReminderSource.ALARM && !isSnoozeFire) {
+            if (!config.enabled) return
+            if (isFollowUpFire && prefs.isSlotCompletedForDate(slot, now)) return
+
+            val dayOfWeek = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.DAY_OF_WEEK)
+            val paused = state.isPaused(now)
+            val wrongDay = !isFollowUpFire && dayOfWeek !in config.daysOfWeek
+            if (paused || wrongDay) {
+                if (reschedule) {
+                    ReminderScheduler.scheduleSlotAlarm(
+                        context = context,
+                        config = config,
+                        alternatingEnabled = state.alternatingEnabled,
+                        forceNextDay = !paused,
+                        notBeforeMillis = state.pausedUntilMillis,
+                    )
+                }
+                return
+            }
         }
 
-        val now = System.currentTimeMillis()
-        if (source == ReminderSource.ALARM && !isSnoozeFire) {
+        if (source == ReminderSource.ALARM && !isSnoozeFire && !isFollowUpFire) {
             val deliveryKey = prefs.buildDeliveryKey(slot, now)
             if (prefs.getLastDeliveredKey(slot) == deliveryKey) {
                 ReminderScheduler.scheduleSlotAlarm(
@@ -98,6 +135,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     config = config,
                     alternatingEnabled = state.alternatingEnabled,
                     forceNextDay = true,
+                    notBeforeMillis = state.pausedUntilMillis,
                 )
                 return
             }
@@ -105,10 +143,10 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         val (resolvedMsg, _) = prefs.resolveMessage(config, state.alternatingEnabled, now)
-        val title = if (source == ReminderSource.TEST) {
-            intent.getStringExtra(EXTRA_TITLE) ?: config.title
-        } else {
-            config.title
+        val title = when {
+            source == ReminderSource.TEST -> intent.getStringExtra(EXTRA_TITLE) ?: config.title
+            isFollowUpFire -> "⏰ ${config.title} (Reforço)"
+            else -> config.title
         }
         val message = if (source == ReminderSource.TEST) {
             intent.getStringExtra(EXTRA_MESSAGE) ?: resolvedMsg
@@ -137,15 +175,32 @@ class ReminderReceiver : BroadcastReceiver() {
             message = message,
         )
 
+        if (
+            source == ReminderSource.ALARM &&
+            !isFollowUpFire &&
+            !isSnoozeFire &&
+            state.followUpEnabled &&
+            !prefs.isSlotCompletedForDate(slot, now)
+        ) {
+            ReminderScheduler.scheduleFollowUpReminder(
+                context = context,
+                slot = slot,
+                delayMinutes = state.followUpDelayMinutes,
+            )
+        }
+
         if (reschedule) {
             ReminderScheduler.scheduleSlotAlarm(
                 context = context,
                 config = config,
                 alternatingEnabled = state.alternatingEnabled,
                 forceNextDay = true,
+                notBeforeMillis = state.pausedUntilMillis,
             )
             ReminderScheduler.ensureWatchdogScheduled(context)
         }
+
+        CycleAppWidgetProvider.requestUpdate(context)
     }
 
     companion object {
@@ -154,6 +209,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_MARK_DONE = "com.example.action.MARK_DONE"
         const val ACTION_SNOOZE_REMINDER = "com.example.action.SNOOZE_REMINDER"
         const val ACTION_SNOOZE_FIRE = "com.example.action.SNOOZE_FIRE"
+        const val ACTION_FOLLOW_UP_FIRE = "com.example.action.FOLLOW_UP_FIRE"
         const val EXTRA_SLOT_ID = "SLOT_ID"
         const val EXTRA_TITLE = "TITLE"
         const val EXTRA_MESSAGE = "MESSAGE"
