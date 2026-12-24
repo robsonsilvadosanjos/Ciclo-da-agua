@@ -1,0 +1,6 @@
+{
+  "name": "Ciclo da Água",
+  "description": "Lembretes alternados e confiáveis todos os dias às 09:00 e às 18:00 com AlarmManager e WorkManager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
