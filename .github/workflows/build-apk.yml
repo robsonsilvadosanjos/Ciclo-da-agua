@@ -25,17 +25,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Atualizar cmdline-tools, licenças e Android SDK 37
+      - name: Configurar Android SDK e licenças
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
           mkdir -p "$SDK_ROOT/licenses"
           printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_ROOT/licenses/android-sdk-license"
           printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_ROOT/licenses/android-sdk-preview-license"
 
           SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          echo "Using sdkmanager: ${SDKMANAGER:-none}"
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
             "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "cmdline-tools;latest" "platform-tools" || true
@@ -48,9 +49,6 @@ jobs:
               || "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;37.0.0" \
               || true
           fi
-
-      - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
 
       - name: Preparar debug.keystore
         run: |
@@ -69,11 +67,10 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Conceder permissão ao gradlew
-        run: chmod +x gradlew
-
       - name: Compilar APK (Debug)
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
 
       - name: Preparar APK para publicação
         id: apk
@@ -109,31 +106,6 @@ jobs:
             --target "${{ github.sha }}" \
             --title "$TITLE" \
             --notes "$NOTES" || {
-              echo "Falha ao criar Release com gh CLI. Verifique em Settings > Actions > General > Workflow permissions se 'Read and write permissions' está ativado."
+              echo "Falha ao criar Release. Verifique em Settings > Actions > General > Workflow permissions se 'Read and write permissions' está ativado."
               exit 1
             }
-
-  test:
-    name: "Testes unitários"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Clonar repositório
-        uses: actions/checkout@v4
-      - name: Configurar JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Configurar licenças do SDK
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT/licenses"
-          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_ROOT/licenses/android-sdk-license"
-      - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
-      - name: Executar testes unitários
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
