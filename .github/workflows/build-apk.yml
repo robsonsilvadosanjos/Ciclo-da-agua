@@ -25,11 +25,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Configurar Android SDK
+      - name: Configurar Android SDK 
         uses: android-actions/setup-android@v3
 
       - name: Aceitar licenças e instalar Android SDK 37
-        run: |
+        run: | echo, barra vertical, cifrão ANDROID under, home, barra cmdline, tools, barra latest, barra bin, barra sdkmanager, espaço menos menos licenses, dois traços, true
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
             || sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;36.0.0" \
