@@ -50,7 +50,6 @@ data class ReminderPreferencesState(
     val evening: SlotConfig,
     val alternatingEnabled: Boolean,
     val lastWatchdogCheckMillis: Long,
-    val lastDeliveredKey: String,
 ) {
     fun configFor(slot: ReminderSlot): SlotConfig =
         when (slot) {

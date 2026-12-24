@@ -20,7 +20,6 @@ class ReminderPreferences(private val context: Context) {
             evening = loadSlot(ReminderSlot.EVENING),
             alternatingEnabled = prefs.getBoolean(KEY_ALTERNATING_ENABLED, true),
             lastWatchdogCheckMillis = prefs.getLong(KEY_LAST_WATCHDOG_CHECK, 0L),
-            lastDeliveredKey = prefs.getString(KEY_LAST_DELIVERED_KEY, "").orEmpty(),
         )
     }
 
@@ -129,6 +128,5 @@ class ReminderPreferences(private val context: Context) {
         private const val PREFS_NAME = "ritmo_reminder_prefs"
         private const val KEY_ALTERNATING_ENABLED = "alternating_enabled"
         private const val KEY_LAST_WATCHDOG_CHECK = "last_watchdog_check"
-        private const val KEY_LAST_DELIVERED_KEY = "last_delivered_key"
     }
 }

@@ -281,7 +281,6 @@ private fun RitmoApp(
                     when (currentDestination) {
                         AppDestination.HOME -> HomeScreen(
                             state = uiState,
-                            previewFor = viewModel::messagePreviewFor,
                             onToggleSlot = viewModel::toggleSlot,
                             onEditSlot = viewModel::openEditSlot,
                             onSendTest = { slot ->

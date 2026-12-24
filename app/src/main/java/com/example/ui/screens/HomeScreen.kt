@@ -73,7 +73,6 @@ import com.example.ui.components.formatCountdown
 @Composable
 fun HomeScreen(
     state: ReminderUiState,
-    previewFor: (ReminderSlot) -> Pair<String, Boolean>,
     onToggleSlot: (ReminderSlot, Boolean) -> Unit,
     onEditSlot: (ReminderSlot) -> Unit,
     onSendTest: (ReminderSlot) -> Unit,
@@ -81,8 +80,8 @@ fun HomeScreen(
     onOpenExactAlarmSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val morningPreview = previewFor(ReminderSlot.MORNING)
-    val eveningPreview = previewFor(ReminderSlot.EVENING)
+    val morningPreview = state.morningPreview
+    val eveningPreview = state.eveningPreview
 
     Box(
         modifier = modifier.fillMaxSize(),

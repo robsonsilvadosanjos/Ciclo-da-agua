@@ -25,11 +25,21 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Configurar Android SDK 
+      - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Aceitar licenças e instalar Android SDK 37
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: Aceitar licenças e preparar Android SDK 37
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_ROOT/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_ROOT/licenses/android-sdk-preview-license"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          sdkmanager --sdk_root="$SDK_ROOT" --install "cmdline-tools;latest" "platform-tools" || true
+          sdkmanager --sdk_root="$SDK_ROOT" --install "platforms;android-37.0" "build-tools;37.0.0" \
+            || sdkmanager --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0" \
+            || true
+
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -53,8 +63,11 @@ jobs:
       - name: Conceder permissão ao gradlew
         run: chmod +x gradlew
 
+      - name: Executar testes unitários
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+
       - name: Compilar APK (Debug)
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
 
       - name: Verificar e preparar APK
         id: apk
@@ -80,16 +93,18 @@ jobs:
           retention-days: 30
 
       - name: Publicar APK na aba Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: Ciclo da Água v1.0 (Build #${{ github.run_number }})
-          body: |
-            Build automático gerado pelo GitHub Actions.
-            Baixe o arquivo `${{ steps.apk.outputs.apk_name }}` abaixo para instalar no Android.
-          files: ${{ steps.apk.outputs.apk_path }}
-          fail_on_unmatched_files: true
-          make_latest: 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          TITLE="Ciclo da Água v1.0 (Build #${{ github.run_number }})"
+          NOTES="Build automático gerado pelo GitHub Actions. Baixe o arquivo ${{ steps.apk.outputs.apk_name }} abaixo para instalar no Android."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.apk.outputs.apk_path }}" --clobber
+          else
+            gh release create "$TAG" "${{ steps.apk.outputs.apk_path }}" \
+              --target "${{ github.sha }}" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi

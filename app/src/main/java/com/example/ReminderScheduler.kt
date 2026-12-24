@@ -104,28 +104,35 @@ object ReminderScheduler {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_FIRE_REMINDER
         }
-        val pendingIntent = PendingIntent.getBroadcast(
+        val existing = PendingIntent.getBroadcast(
             context,
             slot.requestCode,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         )
-        alarmManager.cancel(pendingIntent)
+        if (existing != null) {
+            alarmManager.cancel(existing)
+            existing.cancel()
+        }
     }
 
     fun ensureWatchdogScheduled(context: Context) {
-        val request = PeriodicWorkRequestBuilder<ReminderWorker>(12, TimeUnit.HOURS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WATCHDOG_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            request,
-        )
+        runCatching {
+            val request = PeriodicWorkRequestBuilder<ReminderWorker>(12, TimeUnit.HOURS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                WATCHDOG_WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                request,
+            )
+        }
     }
 
     fun enqueueImmediateWatchdog(context: Context) {
-        val request = OneTimeWorkRequestBuilder<ReminderWorker>().build()
-        WorkManager.getInstance(context).enqueue(request)
+        runCatching {
+            val request = OneTimeWorkRequestBuilder<ReminderWorker>().build()
+            WorkManager.getInstance(context).enqueue(request)
+        }
     }
 
     fun triggerTestReminder(context: Context, slot: ReminderSlot) {

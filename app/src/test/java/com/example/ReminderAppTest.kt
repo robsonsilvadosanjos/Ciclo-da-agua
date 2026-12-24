@@ -1,0 +1,140 @@
+package com.example
+
+import android.content.Context
+import android.content.Intent
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.ReminderDatabase
+import com.example.data.ReminderLogEntity
+import com.example.data.ReminderPreferences
+import com.example.model.ReminderSlot
+import com.example.model.ReminderSource
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.Calendar
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ReminderAppTest {
+
+    private fun millisAt(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
+        return Calendar.getInstance().apply {
+            set(year, month, day, hour, minute, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    @Test
+    fun `next trigger schedules today before 09h and next day after 09h`() {
+        val beforeNine = millisAt(2026, Calendar.DECEMBER, 24, 8, 15)
+        val expectedToday = millisAt(2026, Calendar.DECEMBER, 24, 9, 0)
+        assertEquals(expectedToday, ReminderScheduler.calculateNextTriggerMillis(9, 0, beforeNine))
+
+        val afterNine = millisAt(2026, Calendar.DECEMBER, 24, 9, 1)
+        val expectedTomorrow = millisAt(2026, Calendar.DECEMBER, 25, 9, 0)
+        assertEquals(expectedTomorrow, ReminderScheduler.calculateNextTriggerMillis(9, 0, afterNine))
+    }
+
+    @Test
+    fun `findNextReminder picks 18h between 09h and 18h and returns null when both paused`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        prefs.resetDefaults()
+
+        val midday = millisAt(2026, Calendar.DECEMBER, 24, 12, 30)
+        val state = prefs.load()
+        val next = ReminderScheduler.findNextReminder(context, state, midday)
+        assertNotNull(next)
+        assertEquals(ReminderSlot.EVENING, next?.slot)
+        assertTrue(next?.isToday == true)
+
+        prefs.setSlotEnabled(ReminderSlot.MORNING, false)
+        prefs.setSlotEnabled(ReminderSlot.EVENING, false)
+        val pausedNext = ReminderScheduler.findNextReminder(context, prefs.load(), midday)
+        assertNull(pausedNext)
+    }
+
+    @Test
+    fun `alternating messages switch between A and B by day and respect per-slot delivery keys`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        prefs.resetDefaults()
+        val config = prefs.load().morning
+
+        val oddDay = Calendar.getInstance().apply {
+            set(2026, Calendar.JANUARY, 1, 9, 0, 0) // dayOfYear = 1 (odd -> A)
+        }.timeInMillis
+        val evenDay = Calendar.getInstance().apply {
+            set(2026, Calendar.JANUARY, 2, 9, 0, 0) // dayOfYear = 2 (even -> B)
+        }.timeInMillis
+
+        val (msgOdd, isBOdd) = prefs.resolveMessage(config, alternatingEnabled = true, oddDay)
+        val (msgEven, isBEven) = prefs.resolveMessage(config, alternatingEnabled = true, evenDay)
+        assertFalse(isBOdd)
+        assertTrue(isBEven)
+        assertEquals(config.messageA, msgOdd)
+        assertEquals(config.messageB, msgEven)
+
+        val morningKey = prefs.buildDeliveryKey(ReminderSlot.MORNING, oddDay)
+        val eveningKey = prefs.buildDeliveryKey(ReminderSlot.EVENING, oddDay)
+        prefs.recordDeliveredKey(ReminderSlot.MORNING, morningKey)
+        assertEquals(morningKey, prefs.getLastDeliveredKey(ReminderSlot.MORNING))
+        assertEquals("", prefs.getLastDeliveredKey(ReminderSlot.EVENING))
+        assertFalse(morningKey == eveningKey)
+    }
+
+    @Test
+    fun `database inserts, updates completion, and clears reminder logs`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dao = ReminderDatabase.getInstance(context).reminderLogDao()
+        dao.deleteAll()
+
+        val id = dao.insert(
+            ReminderLogEntity(
+                slotId = ReminderSlot.MORNING.id,
+                title = "Lembrete das 09:00",
+                message = "Teste de ciclo",
+                triggeredAtMillis = 1_700_000_000_000L,
+                source = ReminderSource.TEST.code,
+                completed = false,
+            ),
+        )
+        var items = dao.observeAll().first()
+        assertEquals(1, items.size)
+        assertFalse(items.first().completed)
+
+        dao.updateCompleted(id, true)
+        items = dao.observeAll().first()
+        assertTrue(items.first().completed)
+
+        dao.deleteAll()
+        assertTrue(dao.observeAll().first().isEmpty())
+    }
+
+    @Test
+    fun `boot receiver handles reboot and time change intents without throwing`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        runCatching {
+            androidx.work.WorkManager.initialize(
+                context,
+                androidx.work.Configuration.Builder().build(),
+            )
+        }
+        val receiver = BootReceiver()
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        receiver.onReceive(context, Intent(Intent.ACTION_TIME_CHANGED))
+        receiver.onReceive(context, Intent(Intent.ACTION_TIMEZONE_CHANGED))
+
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        val shadowAlarm = org.robolectric.Shadows.shadowOf(alarmManager)
+        assertTrue(shadowAlarm.scheduledAlarms.size >= 2)
+    }
+}

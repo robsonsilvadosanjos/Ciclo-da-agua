@@ -30,6 +30,8 @@ data class ReminderUiState(
     val filter: HistoryFilter,
     val nowMillis: Long,
     val nextReminder: NextReminderInfo?,
+    val morningPreview: Pair<String, Boolean>,
+    val eveningPreview: Pair<String, Boolean>,
     val editingSlot: SlotConfig? = null,
 )
 
@@ -68,19 +70,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             filter = filter,
             nowMillis = now,
             nextReminder = ReminderScheduler.findNextReminder(appContext, prefState, now),
+            morningPreview = computePreview(prefState, ReminderSlot.MORNING, now),
+            eveningPreview = computePreview(prefState, ReminderSlot.EVENING, now),
             editingSlot = editing,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ReminderUiState(
-            preferences = preferencesFlow.value,
-            health = healthFlow.value,
-            logs = emptyList(),
-            filter = HistoryFilter.ALL,
-            nowMillis = nowFlow.value,
-            nextReminder = ReminderScheduler.findNextReminder(appContext, preferencesFlow.value, nowFlow.value),
-        ),
+        initialValue = buildInitialState(),
     )
 
     init {
@@ -92,6 +89,35 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 preferencesFlow.value = prefs.load()
             }
         }
+    }
+
+    private fun buildInitialState(): ReminderUiState {
+        val prefState = preferencesFlow.value
+        val now = nowFlow.value
+        return ReminderUiState(
+            preferences = prefState,
+            health = healthFlow.value,
+            logs = emptyList(),
+            filter = HistoryFilter.ALL,
+            nowMillis = now,
+            nextReminder = ReminderScheduler.findNextReminder(appContext, prefState, now),
+            morningPreview = computePreview(prefState, ReminderSlot.MORNING, now),
+            eveningPreview = computePreview(prefState, ReminderSlot.EVENING, now),
+        )
+    }
+
+    private fun computePreview(
+        state: ReminderPreferencesState,
+        slot: ReminderSlot,
+        nowMillis: Long,
+    ): Pair<String, Boolean> {
+        val config = state.configFor(slot)
+        val nextTrigger = ReminderScheduler.calculateNextTriggerMillis(
+            hour = config.hour,
+            minute = config.minute,
+            nowMillis = nowMillis,
+        )
+        return prefs.resolveMessage(config, state.alternatingEnabled, nextTrigger)
     }
 
     fun refreshSystemHealth() {
@@ -205,16 +231,5 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         ReminderScheduler.scheduleAllEnabled(appContext)
         nowFlow.value = System.currentTimeMillis()
         refreshSystemHealth()
-    }
-
-    fun messagePreviewFor(slot: ReminderSlot): Pair<String, Boolean> {
-        val state = uiState.value.preferences
-        val config = state.configFor(slot)
-        val nextTrigger = ReminderScheduler.calculateNextTriggerMillis(
-            hour = config.hour,
-            minute = config.minute,
-            nowMillis = uiState.value.nowMillis,
-        )
-        return prefs.resolveMessage(config, state.alternatingEnabled, nextTrigger)
     }
 }
