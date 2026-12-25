@@ -197,13 +197,20 @@ class ReminderPreferences(private val context: Context) {
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val csvFile = File(exportDir, "ciclo-da-agua-historico.csv")
         csvFile.printWriter(Charsets.UTF_8).use { writer ->
-            writer.println("ID,Slot,Titulo,Mensagem,DataHora,Origem,Concluido")
+            writer.println("ID,Período,Título,Mensagem,DataHora,Origem,Concluído")
             logs.forEach { log ->
                 val dateStr = formatDateTimePtBrForCsv(log.triggeredAtMillis)
-                val slotName = if (log.slotId == "morning") "Manha (09:00)" else "Tarde (18:00)"
+                val slotName = if (log.slotId == "morning") "Manhã (09:00)" else "Tarde (18:00)"
+                val sourceLabel = when (log.source) {
+                    "alarm" -> "Alarme"
+                    "worker" -> "Segundo plano"
+                    "test" -> "Teste"
+                    else -> log.source
+                }
+                val completedLabel = if (log.completed) "Sim" else "Não"
                 val cleanTitle = log.title.replace("\"", "\"\"")
                 val cleanMsg = log.message.replace("\"", "\"\"")
-                writer.println("${log.id},\"$slotName\",\"$cleanTitle\",\"$cleanMsg\",\"$dateStr\",${log.source},${log.completed}")
+                writer.println("${log.id},\"$slotName\",\"$cleanTitle\",\"$cleanMsg\",\"$dateStr\",\"$sourceLabel\",\"$completedLabel\"")
             }
         }
         return csvFile

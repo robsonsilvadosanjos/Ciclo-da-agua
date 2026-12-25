@@ -101,7 +101,7 @@ object AppUpdateChecker {
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
     ): UpdateCheckState = withContext(Dispatchers.IO) {
         val safeUrl = sanitizeHttpsUrl(downloadUrl)
-            ?: return@withContext UpdateCheckState.Error("Link de download inválido.")
+            ?: return@withContext UpdateCheckState.Error("Endereço para baixar inválido.")
         if (!safeUrl.contains(".apk", ignoreCase = true) && expectedSizeBytes == null) {
             return@withContext UpdateCheckState.Error("Nenhum arquivo APK direto encontrado nesta versão.")
         }
@@ -176,7 +176,7 @@ object AppUpdateChecker {
             )
         } catch (_: Exception) {
             partFile.delete()
-            UpdateCheckState.Error("Não foi possível concluir o download da atualização.")
+            UpdateCheckState.Error("Não foi possível concluir o recebimento da atualização.")
         } finally {
             connection?.disconnect()
         }

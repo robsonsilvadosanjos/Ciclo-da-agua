@@ -58,7 +58,7 @@
     <string name="home_exact_alarm_banner_action">Configurar</string>
     <string name="home_badge_exact">Alarme exato</string>
     <string name="home_badge_standard">Alarme padrão</string>
-    <string name="home_badge_watchdog">WorkManager ativo</string>
+    <string name="home_badge_watchdog">Monitoramento ativo</string>
     <string name="home_badge_travel_pause">Em pausa</string>
     <string name="home_today_label">Hoje</string>
     <string name="home_tomorrow_label">Amanhã</string>
@@ -100,8 +100,8 @@
     <string name="history_empty_title">Nenhum registro ainda</string>
     <string name="history_empty_subtitle">Quando um lembrete disparar no horário configurado — ou ao enviar um teste — ele aparecerá aqui.</string>
     <string name="history_empty_action">Enviar primeiro teste</string>
-    <string name="history_source_alarm">AlarmManager</string>
-    <string name="history_source_worker">WorkManager</string>
+    <string name="history_source_alarm">Alarme do sistema</string>
+    <string name="history_source_worker">2º plano</string>
     <string name="history_source_test">Teste manual</string>
     <string name="history_mark_done_cd">Marcar lembrete como concluído</string>
     <string name="history_mark_undone_cd">Desmarcar conclusão</string>
@@ -119,14 +119,14 @@
     <string name="settings_notif_desc_ok">Alertas permitidos pelo sistema.</string>
     <string name="settings_notif_desc_missing">Necessária no Android 13+ para exibir os avisos.</string>
     <string name="settings_exact_title">Alarmes exatos</string>
-    <string name="settings_exact_desc_ok">Disparo preciso garantido pelo AlarmManager.</string>
+    <string name="settings_exact_desc_ok">Disparo preciso garantido pelo agendador do sistema.</string>
     <string name="settings_exact_desc_missing">Sem esta permissão, o sistema pode atrasar alguns minutos.</string>
     <string name="settings_battery_title">Otimização de bateria</string>
     <string name="settings_battery_desc_ok">App livre de restrições em segundo plano.</string>
     <string name="settings_battery_desc_restricted">Recomendado desativar a restrição para evitar falhas de alarme.</string>
-    <string name="settings_boot_title">Reagendamento no boot</string>
-    <string name="settings_boot_desc">BootReceiver ativo para restaurar os horários após reinício ou mudança de horário.</string>
-    <string name="settings_worker_title">Monitoramento WorkManager</string>
+    <string name="settings_boot_title">Reagendamento ao reiniciar</string>
+    <string name="settings_boot_desc">Receptor de inicialização ativo para restaurar os horários após reiniciar o aparelho ou mudar a hora.</string>
+    <string name="settings_worker_title">Monitoramento em segundo plano</string>
     <string name="settings_worker_desc">Tarefa periódica a cada 12h garante que os alarmes permaneçam ativos.</string>
     <string name="settings_status_ok">Ativo</string>
     <string name="settings_status_action">Ajustar</string>
@@ -147,7 +147,7 @@
     <string name="settings_test_morning_btn">Testar aviso de ligar</string>
     <string name="settings_test_evening_btn">Testar aviso de desligar</string>
     <string name="settings_reschedule_btn">Reagendar alarmes agora</string>
-    <string name="settings_verify_worker_btn">Executar verificação WorkManager</string>
+    <string name="settings_verify_worker_btn">Executar verificação em segundo plano</string>
     <string name="settings_worker_enqueued_snackbar">Verificação em segundo plano acionada.</string>
     <string name="settings_reset_defaults_btn">Restaurar textos padrão (09:00 e 18:00)</string>
     <string name="settings_reset_snackbar">Horários e textos padrão restaurados.</string>
@@ -171,7 +171,7 @@
     <string name="updates_check_title">Verificar atualizações</string>
     <string name="updates_current_version_format">Versão instalada: v%1$s-b%2$d</string>
     <string name="settings_version_card_title">%1$s (v%2$s-b%3$d)</string>
-    <string name="settings_version_card_subtitle">Versão atual instalada • Build %1$d</string>
+    <string name="settings_version_card_subtitle">Versão atual instalada • Compilação %1$d</string>
     <string name="updates_open_releases_title">Página oficial no GitHub</string>
     <string name="updates_open_releases_desc">Ver todas as versões publicadas e histórico de lançamentos</string>
     <string name="updates_status_check">Verificar</string>
@@ -195,9 +195,12 @@
     <string name="updates_dialog_permission_body">O pacote %1$s foi baixado! Para instalar direto pelo app, ative “Permitir desta fonte” nas configurações do Android.</string>
     <string name="updates_dialog_grant_permission_btn">Permitir instalação</string>
     <string name="updates_dialog_install_now_btn">Instalar agora</string>
-    <string name="updates_dialog_open_page_btn">Abrir Releases</string>
+    <string name="updates_dialog_open_page_btn">Abrir Lançamentos</string>
     <string name="updates_dialog_close_btn">Fechar</string>
     <string name="settings_writesettings_title">Alterar configurações do sistema</string>
     <string name="settings_writesettings_desc_ok">Permissão concedida para modificar configurações do sistema.</string>
     <string name="settings_writesettings_desc_missing">Necessária para alterar configurações avançadas do sistema.</string>
+    <string name="settings_overlay_title">Aparecer sobre outros</string>
+    <string name="settings_overlay_desc_ok">Permissão concedida para exibir avisos sobre outros apps.</string>
+    <string name="settings_overlay_desc_missing">Permite exibir lembretes e alertas por cima de outros aplicativos.</string>
 </resources>

@@ -201,6 +201,19 @@ private fun RitmoApp(
         runCatching { context.startActivity(intent) }
     }
 
+    val openOverlaySettings: () -> Unit = {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            "package:${context.packageName}".toUri(),
+        )
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                runCatching {
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                }
+            }
+    }
+
     val openChannelSettings: () -> Unit = {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
@@ -469,6 +482,7 @@ private fun RitmoApp(
                             onOpenExactAlarmSettings = openExactAlarmSettings,
                             onOpenBatterySettings = openBatterySettings,
                             onOpenWriteSettings = openWriteSettings,
+                            onOpenOverlaySettings = openOverlaySettings,
                             onOpenChannelSettings = openChannelSettings,
                             onToggleAlternating = viewModel::toggleAlternating,
                             onToggleFollowUp = viewModel::toggleFollowUp,

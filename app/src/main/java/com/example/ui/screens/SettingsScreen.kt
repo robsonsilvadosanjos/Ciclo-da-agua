@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -73,6 +74,7 @@ fun SettingsScreen(
     onOpenExactAlarmSettings: () -> Unit,
     onOpenBatterySettings: () -> Unit,
     onOpenWriteSettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
     onOpenChannelSettings: () -> Unit,
     onToggleAlternating: (Boolean) -> Unit,
     onToggleFollowUp: (Boolean) -> Unit,
@@ -214,6 +216,24 @@ fun SettingsScreen(
                             ),
                             onClick = onOpenWriteSettings,
                             testTag = "settings_write_settings_row",
+                        )
+                        RowDivider()
+                        HealthRow(
+                            icon = Icons.Rounded.Layers,
+                            title = stringResource(R.string.settings_overlay_title),
+                            description = stringResource(
+                                if (health.overlayGranted) {
+                                    R.string.settings_overlay_desc_ok
+                                } else {
+                                    R.string.settings_overlay_desc_missing
+                                },
+                            ),
+                            isHealthy = health.overlayGranted,
+                            statusLabel = stringResource(
+                                if (health.overlayGranted) R.string.settings_status_ok else R.string.settings_status_action,
+                            ),
+                            onClick = onOpenOverlaySettings,
+                            testTag = "settings_overlay_row",
                         )
                         RowDivider()
                         StaticInfoRow(
@@ -509,7 +529,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.Refresh,
                             title = stringResource(R.string.settings_reschedule_btn),
-                            description = "Atualiza os horários no AlarmManager",
+                            description = "Atualiza os horários no agendador do sistema",
                             onClick = onRescheduleAll,
                             testTag = "reschedule_alarms_row",
                         )

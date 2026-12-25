@@ -335,6 +335,7 @@ object ReminderScheduler {
         val watchdogEnqueued = workInfos.any { !it.state.isFinished }
 
         val writeSettingsGranted = Settings.System.canWrite(context)
+        val overlayGranted = Settings.canDrawOverlays(context)
 
         return SystemHealthState(
             notificationsGranted = notificationsGranted,
@@ -342,6 +343,7 @@ object ReminderScheduler {
             ignoringBatteryOptimizations = ignoringBattery,
             watchdogEnqueued = watchdogEnqueued,
             writeSettingsGranted = writeSettingsGranted,
+            overlayGranted = overlayGranted,
         )
     }
 }
