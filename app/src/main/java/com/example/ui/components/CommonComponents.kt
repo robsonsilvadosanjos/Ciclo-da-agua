@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -9,6 +14,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,8 +28,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -33,14 +45,23 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.R
+import com.example.ui.theme.OutfitFontFamily
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @Composable
 fun AmbientLiquidBackground(
@@ -397,4 +418,127 @@ fun formatDateTimePtBr(timestampMillis: Long): String {
 fun formatClockTime(timestampMillis: Long): String {
     val formatter = SimpleDateFormat("HH:mm", Locale.forLanguageTag("pt-BR"))
     return formatter.format(Date(timestampMillis))
+}
+
+data class AndaraiClockParts(
+    val hourMinute: String,
+    val seconds: String,
+    val fullTime: String,
+)
+
+private val ANDARAI_TIMEZONE: TimeZone = TimeZone.getTimeZone("America/Bahia")
+
+fun formatAndaraiClockParts(timestampMillis: Long): AndaraiClockParts {
+    val formatter = SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("pt-BR")).apply {
+        timeZone = ANDARAI_TIMEZONE
+    }
+    val full = formatter.format(Date(timestampMillis))
+    return AndaraiClockParts(
+        hourMinute = full.substring(0, 5),
+        seconds = full.substring(6, 8),
+        fullTime = full,
+    )
+}
+
+@Composable
+fun AndaraiDigitalClock(
+    modifier: Modifier = Modifier,
+) {
+    var currentMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            currentMillis = now
+            val sleepMs = (1_000L - (now % 1_000L)).coerceIn(50L, 1_000L)
+            delay(sleepMs)
+        }
+    }
+
+    val parts = formatAndaraiClockParts(currentMillis)
+    val clockDescription = stringResource(R.string.home_clock_cd, parts.fullTime)
+    val pulseTransition = rememberInfiniteTransition(label = "andarai_clock_pulse")
+    val dotAlpha by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "dot_alpha",
+    )
+
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier
+            .testTag("andarai_digital_clock")
+            .semantics(mergeDescendants = true) {
+                contentDescription = clockDescription
+            },
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .alpha(dotAlpha)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiary),
+                )
+                Text(
+                    text = stringResource(R.string.home_clock_location),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.4.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = parts.hourMinute,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        lineHeight = 22.sp,
+                        letterSpacing = 0.6.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Surface(
+                    shape = RoundedCornerShape(7.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
+                    Text(
+                        text = parts.seconds,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
 }

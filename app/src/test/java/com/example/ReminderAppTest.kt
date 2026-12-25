@@ -280,4 +280,33 @@ class ReminderAppTest {
         assertTrue(summary.last().morningCompleted)
         assertTrue(summary.last().eveningCompleted)
     }
+
+    @Test
+    fun `andarai bahia realtime clock uses America Bahia UTC-3 regardless of device timezone`() {
+        val bahiaTz = java.util.TimeZone.getTimeZone("America/Bahia")
+        assertEquals("America/Bahia", bahiaTz.id)
+        assertEquals(-3 * 60 * 60 * 1000, bahiaTz.rawOffset)
+        assertFalse(bahiaTz.useDaylightTime())
+
+        val utcCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            set(2026, Calendar.DECEMBER, 25, 19, 37, 45)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val formatter = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.forLanguageTag("pt-BR")).apply {
+            timeZone = bahiaTz
+        }
+        val formattedTime = formatter.format(utcCal.time)
+        // 19:37:45 UTC == 16:37:45 em Andaraí - BA (UTC-03:00)
+        assertEquals("16:37:45", formattedTime)
+
+        val parts = com.example.ui.components.formatAndaraiClockParts(utcCal.timeInMillis)
+        assertEquals("16:37", parts.hourMinute)
+        assertEquals("45", parts.seconds)
+        assertEquals("16:37:45", parts.fullTime)
+
+        val nextSecondMillis = utcCal.timeInMillis + 1_000L
+        val nextParts = com.example.ui.components.formatAndaraiClockParts(nextSecondMillis)
+        assertEquals("16:37", nextParts.hourMinute)
+        assertEquals("46", nextParts.seconds)
+    }
 }

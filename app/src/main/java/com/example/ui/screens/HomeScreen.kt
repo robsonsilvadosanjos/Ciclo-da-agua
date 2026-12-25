@@ -68,6 +68,7 @@ import com.example.model.NextReminderInfo
 import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
 import com.example.ui.ReminderUiState
+import com.example.ui.components.AndaraiDigitalClock
 import com.example.ui.components.BannerArtwork
 import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
@@ -111,7 +112,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.headlineMedium,
@@ -123,30 +129,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    StatusPill(
-                        label = stringResource(
-                            when {
-                                isTravelPaused -> R.string.home_badge_travel_pause
-                                state.health.exactAlarmsGranted -> R.string.home_badge_exact
-                                else -> R.string.home_badge_standard
-                            },
-                        ),
-                        icon = when {
-                            isTravelPaused -> Icons.Rounded.PauseCircle
-                            state.health.exactAlarmsGranted -> Icons.Rounded.Verified
-                            else -> Icons.Rounded.Schedule
-                        },
-                        containerColor = when {
-                            isTravelPaused -> MaterialTheme.colorScheme.secondaryContainer
-                            state.health.exactAlarmsGranted -> MaterialTheme.colorScheme.tertiaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        contentColor = when {
-                            isTravelPaused -> MaterialTheme.colorScheme.onSecondaryContainer
-                            state.health.exactAlarmsGranted -> MaterialTheme.colorScheme.onTertiaryContainer
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
+                    AndaraiDigitalClock()
                 }
             }
 
@@ -523,7 +506,7 @@ private fun NextReminderHeroCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(22.dp),
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(

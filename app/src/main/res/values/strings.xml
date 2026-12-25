@@ -25,7 +25,7 @@
 
     <!-- Home Screen -->
     <string name="home_greeting">Seu ciclo diário</string>
-    <string name="home_next_reminder_label">PRÓXIMO LEMBRETE</string>
+    <string name="home_next_reminder_label">PRÓXIMO</string>
     <string name="home_all_paused_title">Lembretes pausados</string>
     <string name="home_all_paused_subtitle">Ative o horário das 09:00 ou das 18:00 para retomar o ciclo automático.</string>
     <string name="home_section_today">Resumo de hoje</string>
@@ -60,6 +60,8 @@
     <string name="home_badge_standard">Alarme padrão</string>
     <string name="home_badge_watchdog">Monitoramento ativo</string>
     <string name="home_badge_travel_pause">Em pausa</string>
+    <string name="home_clock_location">Andaraí • BA</string>
+    <string name="home_clock_cd">Horário atual em Andaraí, Bahia: %1$s</string>
     <string name="home_today_label">Hoje</string>
     <string name="home_tomorrow_label">Amanhã</string>
     <string name="home_countdown_prefix">Em</string>

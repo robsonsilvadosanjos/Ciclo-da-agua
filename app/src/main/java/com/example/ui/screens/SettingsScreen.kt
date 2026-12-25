@@ -671,32 +671,10 @@ fun SettingsScreen(
                             size = 40.dp,
                             iconSize = 20.dp,
                         )
-                        Column(
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.settings_version_card_title,
-                                    stringResource(R.string.app_name),
-                                    BuildConfig.VERSION_NAME,
-                                    BuildConfig.VERSION_CODE,
-                                ),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.settings_version_card_subtitle,
-                                    BuildConfig.VERSION_CODE,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        StatusPill(
-                            label = "v${BuildConfig.VERSION_NAME}",
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
