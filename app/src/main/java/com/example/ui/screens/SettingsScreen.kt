@@ -72,6 +72,7 @@ fun SettingsScreen(
     onRequestNotifications: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     onOpenBatterySettings: () -> Unit,
+    onOpenWriteSettings: () -> Unit,
     onOpenChannelSettings: () -> Unit,
     onToggleAlternating: (Boolean) -> Unit,
     onToggleFollowUp: (Boolean) -> Unit,
@@ -195,6 +196,24 @@ fun SettingsScreen(
                             ),
                             onClick = onOpenBatterySettings,
                             testTag = "settings_battery_row",
+                        )
+                        RowDivider()
+                        HealthRow(
+                            icon = Icons.Rounded.Settings,
+                            title = stringResource(R.string.settings_writesettings_title),
+                            description = stringResource(
+                                if (health.writeSettingsGranted) {
+                                    R.string.settings_writesettings_desc_ok
+                                } else {
+                                    R.string.settings_writesettings_desc_missing
+                                },
+                            ),
+                            isHealthy = health.writeSettingsGranted,
+                            statusLabel = stringResource(
+                                if (health.writeSettingsGranted) R.string.settings_status_ok else R.string.settings_status_action,
+                            ),
+                            onClick = onOpenWriteSettings,
+                            testTag = "settings_write_settings_row",
                         )
                         RowDivider()
                         StaticInfoRow(

@@ -197,4 +197,7 @@
     <string name="updates_dialog_install_now_btn">Instalar agora</string>
     <string name="updates_dialog_open_page_btn">Abrir Releases</string>
     <string name="updates_dialog_close_btn">Fechar</string>
+    <string name="settings_writesettings_title">Alterar configurações do sistema</string>
+    <string name="settings_writesettings_desc_ok">Permissão concedida para modificar configurações do sistema.</string>
+    <string name="settings_writesettings_desc_missing">Necessária para alterar configurações avançadas do sistema.</string>
 </resources>

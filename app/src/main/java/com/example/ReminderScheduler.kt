@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -333,11 +334,14 @@ object ReminderScheduler {
         }
         val watchdogEnqueued = workInfos.any { !it.state.isFinished }
 
+        val writeSettingsGranted = Settings.System.canWrite(context)
+
         return SystemHealthState(
             notificationsGranted = notificationsGranted,
             exactAlarmsGranted = exactAlarmsGranted,
             ignoringBatteryOptimizations = ignoringBattery,
             watchdogEnqueued = watchdogEnqueued,
+            writeSettingsGranted = writeSettingsGranted,
         )
     }
 }

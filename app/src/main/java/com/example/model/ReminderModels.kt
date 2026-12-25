@@ -98,6 +98,7 @@ data class SystemHealthState(
     val exactAlarmsGranted: Boolean,
     val ignoringBatteryOptimizations: Boolean,
     val watchdogEnqueued: Boolean,
+    val writeSettingsGranted: Boolean,
 )
 
 data class NextReminderInfo(

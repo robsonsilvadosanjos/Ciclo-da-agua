@@ -194,6 +194,13 @@ private fun RitmoApp(
         runCatching { context.startActivity(intent) }
     }
 
+    val openWriteSettings: () -> Unit = {
+        val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+            data = "package:${context.packageName}".toUri()
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
     val openChannelSettings: () -> Unit = {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
@@ -461,6 +468,7 @@ private fun RitmoApp(
                             onRequestNotifications = requestNotifications,
                             onOpenExactAlarmSettings = openExactAlarmSettings,
                             onOpenBatterySettings = openBatterySettings,
+                            onOpenWriteSettings = openWriteSettings,
                             onOpenChannelSettings = openChannelSettings,
                             onToggleAlternating = viewModel::toggleAlternating,
                             onToggleFollowUp = viewModel::toggleFollowUp,
