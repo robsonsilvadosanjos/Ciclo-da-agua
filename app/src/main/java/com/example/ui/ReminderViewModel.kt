@@ -18,7 +18,9 @@ import com.example.model.ReminderPreferencesState
 import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
 import com.example.model.SystemHealthState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -72,6 +74,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val updateStateFlow = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     private val showUpdateDialogFlow = MutableStateFlow(false)
     private val completedDaysFlow = MutableStateFlow(prefs.getCompletedDayKeys())
+    private var downloadJob: Job? = null
+    private var lastAvailableUpdate: UpdateCheckState.UpdateAvailable? = null
 
     private val logsFlow = dao.observeAll()
 
@@ -397,9 +401,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             when (val result = AppUpdateChecker.checkLatestRelease()) {
-                is UpdateCheckState.UpdateAvailable,
-                is UpdateCheckState.UpToDate,
-                -> {
+                is UpdateCheckState.UpdateAvailable -> {
+                    lastAvailableUpdate = result
+                    prefs.recordAutoUpdateCheck(System.currentTimeMillis())
+                    preferencesFlow.value = prefs.load()
+                    updateStateFlow.value = result
+                }
+                is UpdateCheckState.UpToDate -> {
+                    lastAvailableUpdate = null
                     prefs.recordAutoUpdateCheck(System.currentTimeMillis())
                     preferencesFlow.value = prefs.load()
                     updateStateFlow.value = result
@@ -424,7 +433,12 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             updateStateFlow.value = UpdateCheckState.Checking
             val result = AppUpdateChecker.checkLatestRelease()
             updateStateFlow.value = result
-            if (result is UpdateCheckState.UpdateAvailable || result is UpdateCheckState.UpToDate) {
+            if (result is UpdateCheckState.UpdateAvailable) {
+                lastAvailableUpdate = result
+                prefs.recordAutoUpdateCheck(System.currentTimeMillis())
+                preferencesFlow.value = prefs.load()
+            } else if (result is UpdateCheckState.UpToDate) {
+                lastAvailableUpdate = null
                 prefs.recordAutoUpdateCheck(System.currentTimeMillis())
                 preferencesFlow.value = prefs.load()
             }
@@ -436,30 +450,50 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     fun startInAppUpdateDownload(onReadyToLaunchInstaller: (java.io.File) -> Unit) {
         val current = updateStateFlow.value as? UpdateCheckState.UpdateAvailable ?: return
+        lastAvailableUpdate = current
+        downloadJob?.cancel()
         showUpdateDialogFlow.value = true
-        viewModelScope.launch {
-            updateStateFlow.value = UpdateCheckState.Downloading(
-                latestTag = current.latestTag,
-                downloadedBytes = 0L,
-                totalBytes = current.apkSizeBytes ?: -1L,
-            )
-            val result = AppUpdateChecker.downloadApk(
-                context = appContext,
-                downloadUrl = current.downloadUrl,
-                latestTag = current.latestTag,
-                expectedSizeBytes = current.apkSizeBytes,
-            ) { downloaded, total ->
+        downloadJob = viewModelScope.launch {
+            try {
                 updateStateFlow.value = UpdateCheckState.Downloading(
                     latestTag = current.latestTag,
-                    downloadedBytes = downloaded,
-                    totalBytes = total,
+                    downloadedBytes = 0L,
+                    totalBytes = current.apkSizeBytes ?: -1L,
                 )
-            }
-            updateStateFlow.value = result
-            if (result is UpdateCheckState.ReadyToInstall && !result.needsUnknownSourcePermission) {
-                onReadyToLaunchInstaller(java.io.File(result.apkPath))
+                val result = AppUpdateChecker.downloadApk(
+                    context = appContext,
+                    downloadUrl = current.downloadUrl,
+                    latestTag = current.latestTag,
+                    expectedSizeBytes = current.apkSizeBytes,
+                    expectedSha256 = current.sha256Digest,
+                ) { downloaded, total ->
+                    if (updateStateFlow.value is UpdateCheckState.Downloading) {
+                        updateStateFlow.value = UpdateCheckState.Downloading(
+                            latestTag = current.latestTag,
+                            downloadedBytes = downloaded,
+                            totalBytes = total,
+                        )
+                    }
+                }
+                if (updateStateFlow.value is UpdateCheckState.Downloading) {
+                    updateStateFlow.value = result
+                    if (result is UpdateCheckState.ReadyToInstall && !result.needsUnknownSourcePermission) {
+                        onReadyToLaunchInstaller(java.io.File(result.apkPath))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } finally {
+                downloadJob = null
             }
         }
+    }
+
+    fun cancelInAppUpdateDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        updateStateFlow.value = lastAvailableUpdate ?: UpdateCheckState.Idle
+        showUpdateDialogFlow.value = false
     }
 
     fun refreshInstallPermission() {

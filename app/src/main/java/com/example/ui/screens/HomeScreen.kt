@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -49,8 +49,10 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -440,72 +442,80 @@ private fun NextReminderHeroCard(
     }
 
     val heroShape = RoundedCornerShape(28.dp)
-    val heroRimBrush = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = 0.86f),
-            MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f),
-            Color.White.copy(alpha = 0.46f),
-        ),
-    )
+    val secondaryTint = MaterialTheme.colorScheme.secondary
+    val heroRimBrush = remember(secondaryTint) {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.92f),
+                Color.White.copy(alpha = 0.14f),
+                secondaryTint.copy(alpha = 0.24f),
+                Color.White.copy(alpha = 0.56f),
+            ),
+        )
+    }
+    val scrimBrush = remember(isMorning) { Brush.verticalGradient(scrimColors) }
 
     Card(
         shape = heroShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.3.dp, heroRimBrush),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        border = BorderStroke(1.dp, heroRimBrush),
         modifier = Modifier
             .fillMaxWidth()
-            .height(216.dp)
             .testTag("hero_next_reminder_card"),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             BannerArtwork(
                 drawableRes = bannerRes,
                 contentDescription = bannerCd,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.matchParentSize(),
             )
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(scrimColors)),
+                    .matchParentSize()
+                    .background(scrimBrush),
             )
-            // Crystal glass refraction sheen, curved upper-left meniscus bloom, and inner top lip
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.24f),
-                            Color.White.copy(alpha = 0.02f),
-                            Color.White.copy(alpha = 0.09f),
-                        ),
-                    ),
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.30f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.14f, 0f),
-                        radius = size.width * 0.62f,
-                    ),
-                    radius = size.width * 0.62f,
-                    center = Offset(size.width * 0.14f, 0f),
-                )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.28f),
-                            Color.Transparent,
-                        ),
-                        startY = 0f,
-                        endY = (size.height * 0.16f).coerceAtLeast(20f),
-                    ),
-                )
-            }
+            // Cached crystal glass refraction sheen, meniscus bloom, and inner top lip
+            Spacer(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawWithCache {
+                        val sheenBrush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.24f),
+                                Color.White.copy(alpha = 0.02f),
+                                Color.White.copy(alpha = 0.09f),
+                            ),
+                        )
+                        val bloomCenter = Offset(size.width * 0.14f, 0f)
+                        val bloomRadius = (size.width * 0.62f).coerceAtLeast(1f)
+                        val bloomBrush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.30f),
+                                Color.Transparent,
+                            ),
+                            center = bloomCenter,
+                            radius = bloomRadius,
+                        )
+                        val lipBrush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.28f),
+                                Color.Transparent,
+                            ),
+                            startY = 0f,
+                            endY = (size.height * 0.16f).coerceAtLeast(20f),
+                        )
+                        onDrawBehind {
+                            drawRect(brush = sheenBrush)
+                            drawCircle(brush = bloomBrush, radius = bloomRadius, center = bloomCenter)
+                            drawRect(brush = lipBrush)
+                        }
+                    },
+            )
 
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .heightIn(min = 216.dp)
                     .padding(horizontal = 18.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -686,6 +696,9 @@ private fun ScheduleSlotCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {

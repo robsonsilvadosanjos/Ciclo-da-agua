@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,8 +48,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -56,14 +61,20 @@ import com.example.model.ReminderSlot
 import com.example.model.SlotConfig
 import java.util.Calendar
 
+private data class WeekdayOption(
+    val dayConst: Int,
+    val shortLetter: String,
+    val fullName: String,
+)
+
 private val WEEKDAY_OPTIONS = listOf(
-    Calendar.SUNDAY to "D",
-    Calendar.MONDAY to "S",
-    Calendar.TUESDAY to "T",
-    Calendar.WEDNESDAY to "Q",
-    Calendar.THURSDAY to "Q",
-    Calendar.FRIDAY to "S",
-    Calendar.SATURDAY to "S",
+    WeekdayOption(Calendar.SUNDAY, "D", "Domingo"),
+    WeekdayOption(Calendar.MONDAY, "S", "Segunda-feira"),
+    WeekdayOption(Calendar.TUESDAY, "T", "Terça-feira"),
+    WeekdayOption(Calendar.WEDNESDAY, "Q", "Quarta-feira"),
+    WeekdayOption(Calendar.THURSDAY, "Q", "Quinta-feira"),
+    WeekdayOption(Calendar.FRIDAY, "S", "Sexta-feira"),
+    WeekdayOption(Calendar.SATURDAY, "S", "Sábado"),
 )
 
 private val MON_TO_FRI = setOf(
@@ -74,7 +85,7 @@ private val MON_TO_FRI = setOf(
     Calendar.FRIDAY,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditSlotSheet(
     config: SlotConfig,
@@ -233,16 +244,18 @@ fun EditSlotSheet(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.edit_field_days),
                             style = MaterialTheme.typography.labelLarge,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             FilterChip(
                                 selected = selectedDays.size == ALL_WEEKDAYS.size,
                                 onClick = { selectedDays = ALL_WEEKDAYS },
@@ -260,47 +273,55 @@ fun EditSlotSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        WEEKDAY_OPTIONS.forEach { (dayConst, shortLetter) ->
-                            val selected = dayConst in selectedDays
-                            Surface(
-                                shape = CircleShape,
-                                color = if (selected) {
-                                    accentContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f)
-                                },
-                                contentColor = if (selected) {
-                                    accentContent
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selected) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                    },
-                                ),
+                        WEEKDAY_OPTIONS.forEach { option ->
+                            val selected = option.dayConst in selectedDays
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .padding(4.dp)
+                                    .clip(CircleShape)
                                     .clickable {
                                         if (selected && selectedDays.size > 1) {
-                                            selectedDays = selectedDays - dayConst
+                                            selectedDays = selectedDays - option.dayConst
                                         } else if (!selected) {
-                                            selectedDays = selectedDays + dayConst
+                                            selectedDays = selectedDays + option.dayConst
                                         }
                                     }
-                                    .testTag("weekday_chip_$dayConst"),
+                                    .semantics {
+                                        contentDescription = option.fullName
+                                    }
+                                    .testTag("weekday_chip_${option.dayConst}"),
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = shortLetter,
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        ),
-                                    )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (selected) {
+                                        accentContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f)
+                                    },
+                                    contentColor = if (selected) {
+                                        accentContent
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        },
+                                    ),
+                                    modifier = Modifier.size(38.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = option.shortLetter,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -398,7 +419,7 @@ fun EditSlotSheet(
                         showExactTimePicker = false
                     },
                 ) {
-                    Text("Aplicar")
+                    Text(stringResource(R.string.edit_apply))
                 }
             },
             dismissButton = {
@@ -440,7 +461,7 @@ private fun TimeUnitStepper(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Remove,
-                    contentDescription = "Diminuir $label",
+                    contentDescription = stringResource(R.string.edit_decrease_cd, label),
                 )
             }
             Text(
@@ -453,7 +474,7 @@ private fun TimeUnitStepper(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
-                    contentDescription = "Aumentar $label",
+                    contentDescription = stringResource(R.string.edit_increase_cd, label),
                 )
             }
         }

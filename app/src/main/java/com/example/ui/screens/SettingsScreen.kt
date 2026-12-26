@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,8 +24,6 @@ import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -68,15 +68,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: ReminderUiState,
     onRequestNotifications: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
-    onRequestAudioPermission: () -> Unit,
     onOpenBatterySettings: () -> Unit,
-    onOpenWriteSettings: () -> Unit,
-    onOpenOverlaySettings: () -> Unit,
     onOpenChannelSettings: () -> Unit,
     onToggleAlternating: (Boolean) -> Unit,
     onToggleFollowUp: (Boolean) -> Unit,
@@ -89,7 +87,6 @@ fun SettingsScreen(
     onRunWatchdogNow: () -> Unit,
     onResetDefaults: () -> Unit,
     onCheckForUpdates: () -> Unit,
-    onOpenReleasesPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val health = state.health
@@ -181,24 +178,6 @@ fun SettingsScreen(
                         )
                         RowDivider()
                         HealthRow(
-                            icon = Icons.Rounded.MusicNote,
-                            title = stringResource(R.string.settings_audio_title),
-                            description = stringResource(
-                                if (health.audioPermissionGranted) {
-                                    R.string.settings_audio_desc_ok
-                                } else {
-                                    R.string.settings_audio_desc_missing
-                                },
-                            ),
-                            isHealthy = health.audioPermissionGranted,
-                            statusLabel = stringResource(
-                                if (health.audioPermissionGranted) R.string.settings_status_ok else R.string.settings_status_missing,
-                            ),
-                            onClick = onRequestAudioPermission,
-                            testTag = "settings_audio_row",
-                        )
-                        RowDivider()
-                        HealthRow(
                             icon = Icons.Rounded.BatteryChargingFull,
                             title = stringResource(R.string.settings_battery_title),
                             description = stringResource(
@@ -218,42 +197,6 @@ fun SettingsScreen(
                             ),
                             onClick = onOpenBatterySettings,
                             testTag = "settings_battery_row",
-                        )
-                        RowDivider()
-                        HealthRow(
-                            icon = Icons.Rounded.Settings,
-                            title = stringResource(R.string.settings_writesettings_title),
-                            description = stringResource(
-                                if (health.writeSettingsGranted) {
-                                    R.string.settings_writesettings_desc_ok
-                                } else {
-                                    R.string.settings_writesettings_desc_missing
-                                },
-                            ),
-                            isHealthy = health.writeSettingsGranted,
-                            statusLabel = stringResource(
-                                if (health.writeSettingsGranted) R.string.settings_status_ok else R.string.settings_status_action,
-                            ),
-                            onClick = onOpenWriteSettings,
-                            testTag = "settings_write_settings_row",
-                        )
-                        RowDivider()
-                        HealthRow(
-                            icon = Icons.Rounded.Layers,
-                            title = stringResource(R.string.settings_overlay_title),
-                            description = stringResource(
-                                if (health.overlayGranted) {
-                                    R.string.settings_overlay_desc_ok
-                                } else {
-                                    R.string.settings_overlay_desc_missing
-                                },
-                            ),
-                            isHealthy = health.overlayGranted,
-                            statusLabel = stringResource(
-                                if (health.overlayGranted) R.string.settings_status_ok else R.string.settings_status_action,
-                            ),
-                            onClick = onOpenOverlaySettings,
-                            testTag = "settings_overlay_row",
                         )
                         RowDivider()
                         StaticInfoRow(
@@ -337,11 +280,12 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        Row(
+                        FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             AppThemeStyle.entries.forEach { style ->
                                 val selected = state.preferences.themeStyle == style
@@ -533,7 +477,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.WbSunny,
                             title = "${stringResource(R.string.settings_test_morning_btn)} (${state.preferences.morning.formattedTime})",
-                            description = "Dispara na hora o lembrete de ligar a água",
+                            description = stringResource(R.string.settings_test_morning_desc),
                             onClick = { onSendTest(ReminderSlot.MORNING) },
                             testTag = "send_test_morning_button",
                         )
@@ -541,7 +485,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.NightsStay,
                             title = "${stringResource(R.string.settings_test_evening_btn)} (${state.preferences.evening.formattedTime})",
-                            description = "Dispara na hora o lembrete de desligar a água",
+                            description = stringResource(R.string.settings_test_evening_desc),
                             onClick = { onSendTest(ReminderSlot.EVENING) },
                             testTag = "send_test_evening_button",
                         )
@@ -549,7 +493,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.Refresh,
                             title = stringResource(R.string.settings_reschedule_btn),
-                            description = "Atualiza os horários no agendador do sistema",
+                            description = stringResource(R.string.settings_reschedule_desc),
                             onClick = onRescheduleAll,
                             testTag = "reschedule_alarms_row",
                         )
@@ -557,7 +501,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.Shield,
                             title = stringResource(R.string.settings_verify_worker_btn),
-                            description = "Executa checagem imediata de redundância",
+                            description = stringResource(R.string.settings_verify_worker_desc),
                             onClick = onRunWatchdogNow,
                             testTag = "verify_worker_row",
                         )
@@ -565,7 +509,7 @@ fun SettingsScreen(
                         ActionRow(
                             icon = Icons.Rounded.Restore,
                             title = stringResource(R.string.settings_reset_defaults_btn),
-                            description = "Reinicia horários para 09:00 e 18:00 com textos padrão",
+                            description = stringResource(R.string.settings_reset_defaults_desc),
                             onClick = onResetDefaults,
                             testTag = "reset_defaults_row",
                         )
@@ -593,7 +537,6 @@ fun SettingsScreen(
                         stringResource(
                             R.string.updates_current_version_format,
                             BuildConfig.VERSION_NAME,
-                            BuildConfig.VERSION_CODE,
                         )
                 }
 
@@ -657,15 +600,6 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        RowDivider()
-                        ActionRow(
-                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
-                            title = stringResource(R.string.updates_open_releases_title),
-                            description = stringResource(R.string.updates_open_releases_desc),
-                            trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-                            onClick = onOpenReleasesPage,
-                            testTag = "open_releases_row",
-                        )
                     }
                 }
             }
@@ -691,11 +625,23 @@ fun SettingsScreen(
                             size = 40.dp,
                             iconSize = 20.dp,
                         )
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleSmall,
+                        Column(
                             modifier = Modifier.weight(1f),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_footer_subtitle,
+                                    BuildConfig.VERSION_NAME,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

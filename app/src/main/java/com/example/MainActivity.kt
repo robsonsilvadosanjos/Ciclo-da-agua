@@ -1,13 +1,11 @@
 package com.example
 
 import android.Manifest
-import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import androidx.core.app.ActivityCompat
 import androidx.core.net.toUri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -182,41 +180,6 @@ private fun RitmoApp(
         }
     }
 
-    val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Manifest.permission.READ_MEDIA_AUDIO
-    } else {
-        Manifest.permission.READ_EXTERNAL_STORAGE
-    }
-
-    val audioPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        viewModel.refreshSystemHealth()
-        if (!granted) {
-            val activity = context as? Activity
-            val permanentlyDenied = activity != null &&
-                !ActivityCompat.shouldShowRequestPermissionRationale(activity, audioPermission)
-            if (permanentlyDenied) {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = "package:${context.packageName}".toUri()
-                }
-                runCatching { context.startActivity(intent) }
-            }
-        }
-    }
-
-    val requestAudioPermission: () -> Unit = {
-        val alreadyGranted = ContextCompat.checkSelfPermission(
-            context,
-            audioPermission,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (alreadyGranted) {
-            viewModel.refreshSystemHealth()
-        } else {
-            audioPermissionLauncher.launch(audioPermission)
-        }
-    }
-
     val openExactAlarmSettings: () -> Unit = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -243,26 +206,6 @@ private fun RitmoApp(
     val openBatterySettings: () -> Unit = {
         val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         runCatching { context.startActivity(intent) }
-    }
-
-    val openWriteSettings: () -> Unit = {
-        val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-            data = "package:${context.packageName}".toUri()
-        }
-        runCatching { context.startActivity(intent) }
-    }
-
-    val openOverlaySettings: () -> Unit = {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            "package:${context.packageName}".toUri(),
-        )
-        runCatching { context.startActivity(intent) }
-            .onFailure {
-                runCatching {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
-                }
-            }
     }
 
     val openChannelSettings: () -> Unit = {
@@ -342,6 +285,7 @@ private fun RitmoApp(
     val pauseEnabledSnackbarMsg = stringResource(R.string.home_pause_enabled_snackbar)
     val pauseResumedSnackbarMsg = stringResource(R.string.home_pause_resumed_snackbar)
     val exportCsvSnackbar = stringResource(R.string.history_export_snackbar)
+    val exportCsvChooserTitle = stringResource(R.string.history_export_chooser_title)
 
     val showSnackbar: (String) -> Unit = { message ->
         coroutineScope.launch {
@@ -357,15 +301,15 @@ private fun RitmoApp(
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        runCatching { context.startActivity(Intent.createChooser(intent, "Exportar Histórico CSV")) }
+        runCatching { context.startActivity(Intent.createChooser(intent, exportCsvChooserTitle)) }
         showSnackbar(exportCsvSnackbar)
     }
 
     AmbientLiquidBackground {
         val isDark = isSystemInDarkTheme()
-        val navShape = RoundedCornerShape(30.dp)
+        val navShape = RoundedCornerShape(32.dp)
         val railShape = RoundedCornerShape(28.dp)
-        val navFillAlpha = if (isDark) 0.50f else 0.52f
+        val navFillAlpha = if (isDark) 0.34f else 0.42f
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 600.dp
@@ -385,7 +329,8 @@ private fun RitmoApp(
                             LiquidGlassSurface(
                                 shape = navShape,
                                 fillAlpha = navFillAlpha,
-                                borderWidth = 1.25.dp,
+                                borderWidth = 1.dp,
+                                shadowElevation = 14.dp,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 NavigationBar(
@@ -423,7 +368,7 @@ private fun RitmoApp(
                                                 )
                                             },
                                             colors = NavigationBarItemDefaults.colors(
-                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.60f),
                                                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 selectedTextColor = MaterialTheme.colorScheme.primary,
                                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -450,7 +395,8 @@ private fun RitmoApp(
                             LiquidGlassSurface(
                                 shape = railShape,
                                 fillAlpha = navFillAlpha,
-                                borderWidth = 1.25.dp,
+                                borderWidth = 1.dp,
+                                shadowElevation = 12.dp,
                             ) {
                                 NavigationRail(
                                     containerColor = Color.Transparent,
@@ -486,7 +432,7 @@ private fun RitmoApp(
                                                 )
                                             },
                                             colors = NavigationRailItemDefaults.colors(
-                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.60f),
                                                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 selectedTextColor = MaterialTheme.colorScheme.primary,
                                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -531,10 +477,7 @@ private fun RitmoApp(
                             state = uiState,
                             onRequestNotifications = requestNotifications,
                             onOpenExactAlarmSettings = openExactAlarmSettings,
-                            onRequestAudioPermission = requestAudioPermission,
                             onOpenBatterySettings = openBatterySettings,
-                            onOpenWriteSettings = openWriteSettings,
-                            onOpenOverlaySettings = openOverlaySettings,
                             onOpenChannelSettings = openChannelSettings,
                             onToggleAlternating = viewModel::toggleAlternating,
                             onToggleFollowUp = viewModel::toggleFollowUp,
@@ -565,7 +508,6 @@ private fun RitmoApp(
                                 showSnackbar(resetSnackbarMsg)
                             },
                             onCheckForUpdates = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
-                            onOpenReleasesPage = { openExternalUrl(AppUpdateChecker.REPO_RELEASES_PAGE_URL) },
                         )
                     }
                     }
@@ -594,6 +536,7 @@ private fun RitmoApp(
             onStartDownload = {
                 viewModel.startInAppUpdateDownload(onReadyToLaunchInstaller = launchApkInstaller)
             },
+            onCancelDownload = viewModel::cancelInAppUpdateDownload,
             onOpenInstallPermission = openUnknownSourcesSettings,
             onInstallApk = launchApkInstaller,
             onRetry = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
@@ -607,6 +550,7 @@ private fun UpdateCheckDialog(
     onDismiss: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onStartDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
     onOpenInstallPermission: () -> Unit,
     onInstallApk: (File) -> Unit,
     onRetry: () -> Unit,
@@ -639,7 +583,7 @@ private fun UpdateCheckDialog(
                         )
                         if (sizeText != null) {
                             Text(
-                                text = "Pacote Android (APK): $sizeText",
+                                text = stringResource(R.string.updates_apk_size_format, sizeText),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -686,7 +630,7 @@ private fun UpdateCheckDialog(
             }
             val downloadedText = AppUpdateChecker.formatApkSizeMb(state.downloadedBytes) ?: "0.0 MB"
             AlertDialog(
-                onDismissRequest = {},
+                onDismissRequest = onCancelDownload,
                 containerColor = dialogContainer,
                 shape = RoundedCornerShape(26.dp),
                 icon = {
@@ -722,6 +666,14 @@ private fun UpdateCheckDialog(
                     }
                 },
                 confirmButton = {},
+                dismissButton = {
+                    TextButton(
+                        onClick = onCancelDownload,
+                        modifier = Modifier.testTag("update_cancel_download_button"),
+                    ) {
+                        Text(stringResource(R.string.updates_dialog_cancel_btn))
+                    }
+                },
             )
         }
 

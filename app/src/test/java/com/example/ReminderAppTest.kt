@@ -220,6 +220,79 @@ class ReminderAppTest {
         assertEquals("application/vnd.android.package-archive", installIntent.type)
         assertTrue(installIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertEquals("${context.packageName}.fileprovider", installIntent.data?.authority)
+
+        val exportsDir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+        val exportCsv = java.io.File(exportsDir, "ciclo-da-agua-historico.csv").apply {
+            writeText("ID,Período\n1,Manhã")
+        }
+        val csvUri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            exportCsv,
+        )
+        assertEquals("${context.packageName}.fileprovider", csvUri.authority)
+    }
+
+    @Test
+    fun `app update checker compares build suffix, restricts GitHub hosts, and verifies sha256`() {
+        assertTrue(AppUpdateChecker.isRemoteVersionNewer("v1.1.2-b5", "1.1.2", localVersionCode = 4))
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.1.2-b4", "1.1.2", localVersionCode = 4))
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.1.2-b3", "1.1.2", localVersionCode = 4))
+        assertTrue(AppUpdateChecker.isRemoteVersionNewer("v1.1.2-b5", "1.1.2-b4"))
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.1.2-b4", "1.1.2-b4"))
+
+        assertNotNull(
+            AppUpdateChecker.sanitizeTrustedGitHubHttpsUrl(
+                "https://github.com/robsonsilvadosanjos/Ciclo-da-gua/releases/download/v1.1.2-b5/ciclo-da-agua-debug.apk",
+            ),
+        )
+        assertNotNull(
+            AppUpdateChecker.sanitizeTrustedGitHubHttpsUrl(
+                "https://objects.githubusercontent.com/github-production-release-asset/12345",
+            ),
+        )
+        assertNull(
+            AppUpdateChecker.sanitizeTrustedGitHubHttpsUrl(
+                "http://github.com/robsonsilvadosanjos/Ciclo-da-gua/releases",
+            ),
+        )
+        assertNull(
+            AppUpdateChecker.sanitizeTrustedGitHubHttpsUrl(
+                "https://evil.example.com/fake.apk",
+            ),
+        )
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val updatesDir = java.io.File(context.cacheDir, "updates").apply { mkdirs() }
+        val payloadFile = java.io.File(updatesDir, "sha-test.apk").apply {
+            writeText("ciclo-da-agua-payload")
+        }
+        val expectedHex = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("ciclo-da-agua-payload".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+        val jsonWithDigest = """
+            {
+              "tag_name": "v1.1.2-b5",
+              "name": "Ciclo da Água (v1.1.2-b5)",
+              "html_url": "https://github.com/robsonsilvadosanjos/Ciclo-da-gua/releases/tag/v1.1.2-b5",
+              "assets": [
+                {
+                  "name": "ciclo-da-agua-debug.apk",
+                  "size": ${payloadFile.length()},
+                  "digest": "sha256:$expectedHex",
+                  "browser_download_url": "https://github.com/robsonsilvadosanjos/Ciclo-da-gua/releases/download/v1.1.2-b5/ciclo-da-agua-debug.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = AppUpdateChecker.parseReleaseJson(jsonWithDigest, "1.1.2", currentVersionCode = 4)
+        assertTrue(parsed is UpdateCheckState.UpdateAvailable)
+        val available = parsed as UpdateCheckState.UpdateAvailable
+        assertEquals(expectedHex, available.sha256Digest)
+        assertTrue(AppUpdateChecker.verifyFileSha256(payloadFile, expectedHex))
+        assertFalse(AppUpdateChecker.verifyFileSha256(payloadFile, "0".repeat(64)))
     }
 
     @Test

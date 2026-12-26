@@ -8,14 +8,14 @@
     <string name="nav_settings">Configurações</string>
 
     <!-- Notification Channel & Actions -->
-    <string name="notification_channel_name">Lembretes Diários (9h e 18h)</string>
-    <string name="notification_channel_description">Canal para notificações automáticas às 09:00 e às 18:00</string>
+    <string name="notification_channel_name">Lembretes do Ciclo</string>
+    <string name="notification_channel_description">Canal para notificações automáticas nos horários do seu ciclo</string>
     <string name="notification_action_done">Concluir</string>
     <string name="notification_action_done_morning">Já liguei</string>
     <string name="notification_action_done_evening">Já desliguei</string>
     <string name="notification_action_snooze">Em 15 min</string>
-    <string name="notification_subtext_morning">Ciclo 09:00 • Ligar</string>
-    <string name="notification_subtext_evening">Ciclo 18:00 • Desligar</string>
+    <string name="notification_subtext_morning">Ciclo da manhã • Ligar</string>
+    <string name="notification_subtext_evening">Ciclo da tarde • Desligar</string>
     <string name="notification_default_title_morning">💧 Hora de ligar a água!</string>
     <string name="notification_default_message_morning_a">É hora de ligar a água! Abra o registro da manhã e toque abaixo assim que terminar.</string>
     <string name="notification_default_message_morning_b">É hora de ligar a água! Novo ciclo das 09:00 — libere o fluxo e confirme aqui.</string>
@@ -27,7 +27,7 @@
     <string name="home_greeting">Seu ciclo diário</string>
     <string name="home_next_reminder_label">PRÓXIMO</string>
     <string name="home_all_paused_title">Lembretes pausados</string>
-    <string name="home_all_paused_subtitle">Ative o horário das 09:00 ou das 18:00 para retomar o ciclo automático.</string>
+    <string name="home_all_paused_subtitle">Ative o horário da manhã ou da tarde para retomar o ciclo automático.</string>
     <string name="home_section_today">Resumo de hoje</string>
     <string name="home_streak_format">%1$d dias seguidos</string>
     <string name="home_streak_one">1 dia seguido</string>
@@ -47,7 +47,7 @@
     <string name="home_alternating_active">Alternância A/B ativa</string>
     <string name="home_send_test">Testar notificação agora</string>
     <string name="home_test_scheduled_snackbar">Notificação de teste enviada!</string>
-    <string name="home_rescheduled_snackbar">Alarmes de 09:00 e 18:00 reagendados.</string>
+    <string name="home_rescheduled_snackbar">Alarmes do ciclo reagendados.</string>
     <string name="home_pause_enabled_snackbar">Ciclo pausado temporariamente.</string>
     <string name="home_pause_resumed_snackbar">Ciclo retomado! Próximos horários reativados.</string>
     <string name="home_permission_banner_title">Ative as notificações</string>
@@ -83,6 +83,9 @@
     <string name="edit_field_message_b">Mensagem alternada (B)</string>
     <string name="edit_save">Salvar e reagendar</string>
     <string name="edit_cancel">Cancelar</string>
+    <string name="edit_apply">Aplicar</string>
+    <string name="edit_decrease_cd">Diminuir %1$s</string>
+    <string name="edit_increase_cd">Aumentar %1$s</string>
     <string name="edit_saved_snackbar">Lembrete atualizado e agendado.</string>
 
     <!-- History Screen -->
@@ -127,7 +130,7 @@
     <string name="settings_battery_desc_ok">App livre de restrições em segundo plano.</string>
     <string name="settings_battery_desc_restricted">Recomendado desativar a restrição para evitar falhas de alarme.</string>
     <string name="settings_boot_title">Reagendamento ao reiniciar</string>
-    <string name="settings_boot_desc">Receptor de inicialização ativo para restaurar os horários após reiniciar o aparelho ou mudar a hora.</string>
+    <string name="settings_boot_desc">Reagendamento automático após reiniciar o aparelho ou mudar a hora.</string>
     <string name="settings_worker_title">Monitoramento em segundo plano</string>
     <string name="settings_worker_desc">Tarefa periódica a cada 12h garante que os alarmes permaneçam ativos.</string>
     <string name="settings_status_ok">Ativo</string>
@@ -147,11 +150,16 @@
     <string name="settings_sound_title">Som e vibração</string>
     <string name="settings_sound_desc">Usa prioridade alta no canal de lembretes do sistema.</string>
     <string name="settings_test_morning_btn">Testar aviso de ligar</string>
+    <string name="settings_test_morning_desc">Dispara na hora o lembrete de ligar a água</string>
     <string name="settings_test_evening_btn">Testar aviso de desligar</string>
+    <string name="settings_test_evening_desc">Dispara na hora o lembrete de desligar a água</string>
     <string name="settings_reschedule_btn">Reagendar alarmes agora</string>
+    <string name="settings_reschedule_desc">Atualiza os horários no agendador do sistema</string>
     <string name="settings_verify_worker_btn">Executar verificação em segundo plano</string>
+    <string name="settings_verify_worker_desc">Executa checagem imediata de redundância</string>
     <string name="settings_worker_enqueued_snackbar">Verificação em segundo plano acionada.</string>
     <string name="settings_reset_defaults_btn">Restaurar textos padrão (09:00 e 18:00)</string>
+    <string name="settings_reset_defaults_desc">Reinicia horários para 09:00 e 18:00 com textos padrão</string>
     <string name="settings_reset_snackbar">Horários e textos padrão restaurados.</string>
     <string name="settings_last_check_prefix">Última verificação:</string>
     <string name="settings_last_check_never">Ainda não executada</string>
@@ -161,21 +169,20 @@
     <string name="cd_toggle_morning">Ativar ou desativar lembrete de ligar a água</string>
     <string name="cd_toggle_evening">Ativar ou desativar lembrete de desligar a água</string>
     <string name="history_export_action">Exportar CSV</string>
+    <string name="history_export_chooser_title">Exportar Histórico CSV</string>
     <string name="history_export_snackbar">Histórico exportado com sucesso!</string>
     <string name="settings_theme_title">Estilo de cores do app</string>
     <string name="settings_theme_desc">Escolha a paleta visual de destaque</string>
-    <string name="settings_theme_sunset">Pôr do sol (Terracota)</string>
-    <string name="settings_theme_ocean">Oceano (Azul)</string>
-    <string name="settings_theme_forest">Floresta (Verde)</string>
+    <string name="settings_theme_sunset">Pôr do sol</string>
+    <string name="settings_theme_ocean">Oceano</string>
+    <string name="settings_theme_forest">Floresta</string>
 
     <!-- App Updates -->
     <string name="settings_section_updates">Atualizações do app</string>
     <string name="updates_check_title">Verificar atualizações</string>
-    <string name="updates_current_version_format">Versão instalada: v%1$s-b%2$d</string>
-    <string name="settings_version_card_title">%1$s (v%2$s-b%3$d)</string>
-    <string name="settings_version_card_subtitle">Versão atual instalada • Compilação %1$d</string>
-    <string name="updates_open_releases_title">Página oficial no GitHub</string>
-    <string name="updates_open_releases_desc">Ver todas as versões publicadas e histórico de lançamentos</string>
+    <string name="updates_current_version_format">Versão instalada: %1$s</string>
+    <string name="settings_footer_subtitle">Lembretes diários • v%1$s</string>
+    <string name="updates_apk_size_format">Pacote Android (APK): %1$s</string>
     <string name="updates_status_check">Verificar</string>
     <string name="updates_status_checking">Verificando…</string>
     <string name="updates_status_uptodate">Atualizado</string>
@@ -198,14 +205,6 @@
     <string name="updates_dialog_grant_permission_btn">Permitir instalação</string>
     <string name="updates_dialog_install_now_btn">Instalar agora</string>
     <string name="updates_dialog_open_page_btn">Abrir Lançamentos</string>
+    <string name="updates_dialog_cancel_btn">Cancelar</string>
     <string name="updates_dialog_close_btn">Fechar</string>
-    <string name="settings_writesettings_title">Alterar configurações do sistema</string>
-    <string name="settings_writesettings_desc_ok">Permissão concedida para modificar configurações do sistema.</string>
-    <string name="settings_writesettings_desc_missing">Necessária para alterar configurações avançadas do sistema.</string>
-    <string name="settings_overlay_title">Aparecer sobre outros</string>
-    <string name="settings_overlay_desc_ok">Permissão concedida para exibir avisos sobre outros apps.</string>
-    <string name="settings_overlay_desc_missing">Permite exibir lembretes e alertas por cima de outros aplicativos.</string>
-    <string name="settings_audio_title">Música e áudio</string>
-    <string name="settings_audio_desc_ok">Permissão concedida para acessar músicas e áudios do aparelho.</string>
-    <string name="settings_audio_desc_missing">Permite acessar arquivos de música e áudio para alertas e sons.</string>
 </resources>
