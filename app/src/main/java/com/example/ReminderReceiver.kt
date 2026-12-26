@@ -59,6 +59,8 @@ class ReminderReceiver : BroadcastReceiver() {
                         isFollowUpFire = false,
                     )
                 }
+            } catch (_: Exception) {
+                // Keep receiver process safe if database/scheduler throws unexpectedly.
             } finally {
                 pendingResult.finish()
             }
@@ -145,7 +147,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val (resolvedMsg, _) = prefs.resolveMessage(config, state.alternatingEnabled, now)
         val title = when {
             source == ReminderSource.TEST -> intent.getStringExtra(EXTRA_TITLE) ?: config.title
-            isFollowUpFire -> "⏰ ${config.title} (Reforço)"
+            isFollowUpFire -> "⏰ ${config.title} (${context.getString(R.string.notification_followup_suffix)})"
             else -> config.title
         }
         val message = if (source == ReminderSource.TEST) {
@@ -165,7 +167,7 @@ class ReminderReceiver : BroadcastReceiver() {
             ),
         )
 
-        val notificationId = ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1)
+        val notificationId = (slot.requestCode * 1_000_000) + ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1)
         ReminderNotificationHelper.showReminderNotification(
             context = context,
             notificationId = notificationId,

@@ -10,18 +10,32 @@
     <!-- Notification Channel & Actions -->
     <string name="notification_channel_name">Lembretes do Ciclo</string>
     <string name="notification_channel_description">Canal para notificações automáticas nos horários do seu ciclo</string>
-    <string name="notification_action_done">Concluir</string>
     <string name="notification_action_done_morning">Já liguei</string>
     <string name="notification_action_done_evening">Já desliguei</string>
     <string name="notification_action_snooze">Em 15 min</string>
     <string name="notification_subtext_morning">Ciclo da manhã • Ligar</string>
     <string name="notification_subtext_evening">Ciclo da tarde • Desligar</string>
+    <string name="notification_followup_suffix">Reforço</string>
+    <string name="notification_test_suffix">Teste</string>
     <string name="notification_default_title_morning">💧 Hora de ligar a água!</string>
     <string name="notification_default_message_morning_a">É hora de ligar a água! Abra o registro da manhã e toque abaixo assim que terminar.</string>
-    <string name="notification_default_message_morning_b">É hora de ligar a água! Novo ciclo das 09:00 — libere o fluxo e confirme aqui.</string>
+    <string name="notification_default_message_morning_b">É hora de ligar a água! Novo ciclo da manhã — libere o fluxo e confirme aqui.</string>
     <string name="notification_default_title_evening">🚰 Hora de desligar a água!</string>
-    <string name="notification_default_message_evening_a">É hora de desligar a água! Feche o registro das 18:00 e toque abaixo para confirmar.</string>
+    <string name="notification_default_message_evening_a">É hora de desligar a água! Feche o registro da tarde e toque abaixo para confirmar.</string>
     <string name="notification_default_message_evening_b">É hora de desligar a água! Ciclo do dia concluído — hora de fechar a água agora.</string>
+
+    <!-- Widget -->
+    <string name="widget_streak_plural">%1$d dias seguidos</string>
+    <string name="widget_streak_one">1 dia seguido</string>
+    <string name="widget_streak_zero">Hoje</string>
+    <string name="widget_paused_until">Em pausa até %1$s</string>
+    <string name="widget_next_format">Próximo: %1$s %2$s • %3$s</string>
+    <string name="widget_action_morning">Ligar a água</string>
+    <string name="widget_action_evening">Desligar a água</string>
+    <string name="widget_btn_morning">Ligar %1$s</string>
+    <string name="widget_btn_morning_done">✓ Ligar %1$s</string>
+    <string name="widget_btn_evening">Desligar %1$s</string>
+    <string name="widget_btn_evening_done">✓ Desligar %1$s</string>
 
     <!-- Home Screen -->
     <string name="home_greeting">Seu ciclo diário</string>
@@ -45,7 +59,6 @@
     <string name="home_slot_paused">Pausado</string>
     <string name="home_edit_slot">Editar</string>
     <string name="home_alternating_active">Alternância A/B ativa</string>
-    <string name="home_send_test">Testar notificação agora</string>
     <string name="home_test_scheduled_snackbar">Notificação de teste enviada!</string>
     <string name="home_rescheduled_snackbar">Alarmes do ciclo reagendados.</string>
     <string name="home_pause_enabled_snackbar">Ciclo pausado temporariamente.</string>
@@ -56,15 +69,13 @@
     <string name="home_exact_alarm_banner_title">Permita alarmes e lembretes</string>
     <string name="home_exact_alarm_banner_desc">Garante que os disparos ocorram exatamente no minuto programado.</string>
     <string name="home_exact_alarm_banner_action">Configurar</string>
-    <string name="home_badge_exact">Alarme exato</string>
-    <string name="home_badge_standard">Alarme padrão</string>
     <string name="home_badge_watchdog">Monitoramento ativo</string>
-    <string name="home_badge_travel_pause">Em pausa</string>
     <string name="home_clock_location">Andaraí • BA</string>
     <string name="home_clock_cd">Horário atual em Andaraí, Bahia: %1$s</string>
     <string name="home_today_label">Hoje</string>
     <string name="home_tomorrow_label">Amanhã</string>
-    <string name="home_countdown_prefix">Em</string>
+    <string name="home_countdown_format">%1$s • Em %2$s</string>
+    <string name="home_countdown_now_format">%1$s • Agora</string>
     <string name="home_cycle_note_morning">Mensagem A hoje • Alterna amanhã</string>
     <string name="home_cycle_note_b">Mensagem B hoje • Alterna amanhã</string>
     <string name="home_cycle_note_fixed">Mensagem fixa diária</string>
@@ -103,7 +114,7 @@
     <string name="history_filter_done">Concluídos</string>
     <string name="history_clear_action">Limpar histórico</string>
     <string name="history_empty_title">Nenhum registro ainda</string>
-    <string name="history_empty_subtitle">Quando um lembrete disparar no horário configurado — ou ao enviar um teste — ele aparecerá aqui.</string>
+    <string name="history_empty_subtitle">Quando um lembrete disparar no horário configurado — ou você enviar um teste — ele aparecerá aqui.</string>
     <string name="history_empty_action">Enviar primeiro teste</string>
     <string name="history_source_alarm">Alarme do sistema</string>
     <string name="history_source_worker">2º plano</string>
@@ -113,6 +124,9 @@
     <string name="history_clear_dialog_title">Limpar histórico?</string>
     <string name="history_clear_dialog_body">Todos os registros de disparos anteriores serão removidos do dispositivo.</string>
     <string name="history_confirm_clear">Limpar</string>
+    <string name="history_week_day_done_cd">%1$s: ciclo completo</string>
+    <string name="history_week_day_pending_cd">%1$s: pendente</string>
+    <string name="history_week_day_off_cd">%1$s: sem lembretes</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Confiabilidade e configurações</string>
@@ -130,11 +144,14 @@
     <string name="settings_battery_desc_ok">App livre de restrições em segundo plano.</string>
     <string name="settings_battery_desc_restricted">Recomendado desativar a restrição para evitar falhas de alarme.</string>
     <string name="settings_boot_title">Reagendamento ao reiniciar</string>
-    <string name="settings_boot_desc">Reagendamento automático após reiniciar o aparelho ou mudar a hora.</string>
+    <string name="settings_boot_desc">Reativa os alarmes automaticamente após reiniciar o aparelho ou mudar a hora.</string>
     <string name="settings_worker_title">Monitoramento em segundo plano</string>
-    <string name="settings_worker_desc">Tarefa periódica a cada 12h garante que os alarmes permaneçam ativos.</string>
+    <string name="settings_worker_desc">Tarefa periódica a cada 12 h garante que os alarmes permaneçam ativos.</string>
     <string name="settings_status_ok">Ativo</string>
     <string name="settings_status_action">Ajustar</string>
+    <string name="settings_action_test">Testar</string>
+    <string name="settings_action_run">Executar</string>
+    <string name="settings_action_restore">Restaurar</string>
     <string name="settings_status_restricted">Restrito</string>
     <string name="settings_status_missing">Pendente</string>
     <string name="settings_alternating_title">Alternar mensagens (A/B)</string>
@@ -150,17 +167,20 @@
     <string name="settings_sound_title">Som e vibração</string>
     <string name="settings_sound_desc">Usa prioridade alta no canal de lembretes do sistema.</string>
     <string name="settings_test_morning_btn">Testar aviso de ligar</string>
-    <string name="settings_test_morning_desc">Dispara na hora o lembrete de ligar a água</string>
+    <string name="settings_test_morning_desc">Dispara na hora o lembrete de ligar a água.</string>
     <string name="settings_test_evening_btn">Testar aviso de desligar</string>
-    <string name="settings_test_evening_desc">Dispara na hora o lembrete de desligar a água</string>
+    <string name="settings_test_evening_desc">Dispara na hora o lembrete de desligar a água.</string>
     <string name="settings_reschedule_btn">Reagendar alarmes agora</string>
-    <string name="settings_reschedule_desc">Atualiza os horários no agendador do sistema</string>
+    <string name="settings_reschedule_desc">Atualiza os horários no agendador do sistema.</string>
     <string name="settings_verify_worker_btn">Executar verificação em segundo plano</string>
-    <string name="settings_verify_worker_desc">Executa checagem imediata de redundância</string>
+    <string name="settings_verify_worker_desc">Executa checagem imediata de redundância.</string>
     <string name="settings_worker_enqueued_snackbar">Verificação em segundo plano acionada.</string>
-    <string name="settings_reset_defaults_btn">Restaurar textos padrão (09:00 e 18:00)</string>
-    <string name="settings_reset_defaults_desc">Reinicia horários para 09:00 e 18:00 com textos padrão</string>
-    <string name="settings_reset_snackbar">Horários e textos padrão restaurados.</string>
+    <string name="settings_reset_defaults_btn">Restaurar configurações padrão</string>
+    <string name="settings_reset_defaults_desc">Volta horários (09:00 e 18:00), textos e tema para o padrão.</string>
+    <string name="settings_reset_dialog_title">Restaurar padrões?</string>
+    <string name="settings_reset_dialog_body">Os horários (09:00 e 18:00), os textos dos avisos, a pausa e o estilo de cores serão redefinidos para o padrão.</string>
+    <string name="settings_reset_dialog_confirm">Restaurar</string>
+    <string name="settings_reset_snackbar">Configurações padrão restauradas.</string>
     <string name="settings_last_check_prefix">Última verificação:</string>
     <string name="settings_last_check_never">Ainda não executada</string>
     <string name="settings_battery_tip">Dica: em celulares Xiaomi, Samsung ou Motorola, desative a economia de energia para este app se notar atrasos.</string>
@@ -169,10 +189,11 @@
     <string name="cd_toggle_morning">Ativar ou desativar lembrete de ligar a água</string>
     <string name="cd_toggle_evening">Ativar ou desativar lembrete de desligar a água</string>
     <string name="history_export_action">Exportar CSV</string>
-    <string name="history_export_chooser_title">Exportar Histórico CSV</string>
+    <string name="history_export_chooser_title">Exportar histórico CSV</string>
     <string name="history_export_snackbar">Histórico exportado com sucesso!</string>
+    <string name="history_export_error_snackbar">Não foi possível exportar o histórico.</string>
     <string name="settings_theme_title">Estilo de cores do app</string>
-    <string name="settings_theme_desc">Escolha a paleta visual de destaque</string>
+    <string name="settings_theme_desc">Escolha a paleta visual de destaque.</string>
     <string name="settings_theme_sunset">Pôr do sol</string>
     <string name="settings_theme_ocean">Oceano</string>
     <string name="settings_theme_forest">Floresta</string>
@@ -180,7 +201,7 @@
     <!-- App Updates -->
     <string name="settings_section_updates">Atualizações do app</string>
     <string name="updates_check_title">Verificar atualizações</string>
-    <string name="updates_current_version_format">Versão instalada: %1$s</string>
+    <string name="updates_current_version_format">Versão instalada: v%1$s</string>
     <string name="settings_footer_subtitle">Lembretes diários • v%1$s</string>
     <string name="updates_apk_size_format">Pacote Android (APK): %1$s</string>
     <string name="updates_status_check">Verificar</string>
@@ -196,15 +217,19 @@
     <string name="updates_dialog_uptodate_body">Você já está usando a versão mais recente (v%1$s). Última publicação encontrada: %2$s.</string>
     <string name="updates_dialog_available_body">Uma nova versão (%1$s) está disponível! Você está usando a versão v%2$s.</string>
     <string name="updates_dialog_download_btn">Baixar e instalar</string>
+    <string name="updates_dialog_open_page_action">Ver versão</string>
     <string name="updates_dialog_downloading_title">Baixando atualização…</string>
     <string name="updates_dialog_downloading_progress">Recebendo %1$s (%2$d%%)</string>
     <string name="updates_dialog_downloading_indeterminate">Conectando e baixando pacote…</string>
     <string name="updates_dialog_ready_title">Atualização pronta!</string>
     <string name="updates_dialog_ready_body">O pacote %1$s foi baixado no aparelho. Toque abaixo para instalar a atualização.</string>
+    <string name="updates_dialog_ready_row_desc">Pacote %1$s baixado. Toque para instalar.</string>
     <string name="updates_dialog_permission_body">O pacote %1$s foi baixado! Para instalar direto pelo app, ative “Permitir desta fonte” nas configurações do Android.</string>
     <string name="updates_dialog_grant_permission_btn">Permitir instalação</string>
     <string name="updates_dialog_install_now_btn">Instalar agora</string>
-    <string name="updates_dialog_open_page_btn">Abrir Lançamentos</string>
+    <string name="updates_dialog_open_page_btn">Abrir lançamentos</string>
     <string name="updates_dialog_cancel_btn">Cancelar</string>
     <string name="updates_dialog_close_btn">Fechar</string>
+    <string name="updates_ready_missing_apk">O arquivo da atualização foi removido. Verificando novamente…</string>
+    <string name="updates_install_error">Não foi possível abrir o instalador do Android.</string>
 </resources>

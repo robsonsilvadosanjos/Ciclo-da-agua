@@ -11,6 +11,9 @@ interface ReminderLogDao {
     @Query("SELECT * FROM reminder_logs ORDER BY triggeredAtMillis DESC")
     fun observeAll(): Flow<List<ReminderLogEntity>>
 
+    @Query("SELECT * FROM reminder_logs ORDER BY triggeredAtMillis DESC")
+    suspend fun getAllOnce(): List<ReminderLogEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(log: ReminderLogEntity): Long
 

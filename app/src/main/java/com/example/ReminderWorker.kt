@@ -44,7 +44,8 @@ class ReminderWorker(
 
                 if (
                     elapsedMillis in 0L..GRACE_WINDOW_MILLIS &&
-                    prefs.getLastDeliveredKey(slot) != deliveryKey
+                    prefs.getLastDeliveredKey(slot) != deliveryKey &&
+                    !prefs.isSlotCompletedForDate(slot, now)
                 ) {
                     prefs.recordDeliveredKey(slot, deliveryKey)
                     val (message, _) = prefs.resolveMessage(config, state.alternatingEnabled, now)
@@ -60,7 +61,7 @@ class ReminderWorker(
                     )
                     ReminderNotificationHelper.showReminderNotification(
                         context = context,
-                        notificationId = ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1),
+                        notificationId = (slot.requestCode * 1_000_000) + ((now / 1_000L) % 1_000_000L).toInt().coerceAtLeast(1),
                         logId = logId,
                         slot = slot,
                         title = config.title,

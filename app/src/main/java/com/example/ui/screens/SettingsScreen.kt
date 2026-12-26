@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +49,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -64,9 +69,7 @@ import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatDateTimePtBr
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.example.ui.components.formatDayMonthPtBr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -91,6 +94,7 @@ fun SettingsScreen(
 ) {
     val health = state.health
     val isPaused = state.preferences.isPaused(state.nowMillis)
+    var showResetDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -215,6 +219,7 @@ fun SettingsScreen(
                             icon = Icons.Rounded.Shield,
                             title = stringResource(R.string.settings_worker_title),
                             description = "${stringResource(R.string.settings_worker_desc)}\n$lastCheckText",
+                            isHealthy = health.watchdogEnqueued,
                             statusLabel = stringResource(
                                 if (health.watchdogEnqueued) R.string.settings_status_ok else R.string.settings_status_missing,
                             ),
@@ -372,9 +377,10 @@ fun SettingsScreen(
                                 )
                             }
                             if (state.preferences.followUpEnabled) {
-                                Row(
+                                FlowRow(
                                     modifier = Modifier.padding(start = 54.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     listOf(15, 20, 30).forEach { minutes ->
                                         FilterChip(
@@ -396,7 +402,6 @@ fun SettingsScreen(
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            val dateFmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -415,7 +420,7 @@ fun SettingsScreen(
                                         text = if (isPaused) {
                                             stringResource(
                                                 R.string.settings_pause_desc_active,
-                                                dateFmt.format(Date(state.preferences.pausedUntilMillis)),
+                                                formatDayMonthPtBr(state.preferences.pausedUntilMillis),
                                             )
                                         } else {
                                             stringResource(R.string.settings_pause_desc_idle)
@@ -425,9 +430,10 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.padding(start = 54.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 if (isPaused) {
                                     FilterChip(
@@ -478,6 +484,7 @@ fun SettingsScreen(
                             icon = Icons.Rounded.WbSunny,
                             title = "${stringResource(R.string.settings_test_morning_btn)} (${state.preferences.morning.formattedTime})",
                             description = stringResource(R.string.settings_test_morning_desc),
+                            actionLabelRes = R.string.settings_action_test,
                             onClick = { onSendTest(ReminderSlot.MORNING) },
                             testTag = "send_test_morning_button",
                         )
@@ -486,6 +493,7 @@ fun SettingsScreen(
                             icon = Icons.Rounded.NightsStay,
                             title = "${stringResource(R.string.settings_test_evening_btn)} (${state.preferences.evening.formattedTime})",
                             description = stringResource(R.string.settings_test_evening_desc),
+                            actionLabelRes = R.string.settings_action_test,
                             onClick = { onSendTest(ReminderSlot.EVENING) },
                             testTag = "send_test_evening_button",
                         )
@@ -494,6 +502,7 @@ fun SettingsScreen(
                             icon = Icons.Rounded.Refresh,
                             title = stringResource(R.string.settings_reschedule_btn),
                             description = stringResource(R.string.settings_reschedule_desc),
+                            actionLabelRes = R.string.settings_action_run,
                             onClick = onRescheduleAll,
                             testTag = "reschedule_alarms_row",
                         )
@@ -502,6 +511,7 @@ fun SettingsScreen(
                             icon = Icons.Rounded.Shield,
                             title = stringResource(R.string.settings_verify_worker_btn),
                             description = stringResource(R.string.settings_verify_worker_desc),
+                            actionLabelRes = R.string.settings_action_run,
                             onClick = onRunWatchdogNow,
                             testTag = "verify_worker_row",
                         )
@@ -510,7 +520,8 @@ fun SettingsScreen(
                             icon = Icons.Rounded.Restore,
                             title = stringResource(R.string.settings_reset_defaults_btn),
                             description = stringResource(R.string.settings_reset_defaults_desc),
-                            onClick = onResetDefaults,
+                            actionLabelRes = R.string.settings_action_restore,
+                            onClick = { showResetDialog = true },
                             testTag = "reset_defaults_row",
                         )
                     }
@@ -528,7 +539,7 @@ fun SettingsScreen(
                     is UpdateCheckState.Downloading ->
                         stringResource(R.string.updates_dialog_downloading_title)
                     is UpdateCheckState.ReadyToInstall ->
-                        stringResource(R.string.updates_dialog_ready_body, updateState.latestTag)
+                        stringResource(R.string.updates_dialog_ready_row_desc, updateState.latestTag)
                     is UpdateCheckState.UpToDate ->
                         stringResource(R.string.updates_home_uptodate_format, updateState.currentVersion)
                     is UpdateCheckState.Error -> updateState.message
@@ -575,6 +586,8 @@ fun SettingsScreen(
                                     strokeWidth = 2.dp,
                                 )
                             } else {
+                                val highlightUpdate = updateState is UpdateCheckState.UpdateAvailable ||
+                                    updateState is UpdateCheckState.ReadyToInstall
                                 StatusPill(
                                     label = when (updateState) {
                                         is UpdateCheckState.UpdateAvailable ->
@@ -587,12 +600,12 @@ fun SettingsScreen(
                                             stringResource(R.string.updates_status_error)
                                         else -> stringResource(R.string.updates_status_check)
                                     },
-                                    containerColor = if (updateState is UpdateCheckState.UpdateAvailable) {
+                                    containerColor = if (highlightUpdate) {
                                         MaterialTheme.colorScheme.tertiaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.surfaceContainerHigh
                                     },
-                                    contentColor = if (updateState is UpdateCheckState.UpdateAvailable) {
+                                    contentColor = if (highlightUpdate) {
                                         MaterialTheme.colorScheme.onTertiaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -650,6 +663,35 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            shape = RoundedCornerShape(26.dp),
+            title = { Text(stringResource(R.string.settings_reset_dialog_title)) },
+            text = { Text(stringResource(R.string.settings_reset_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetDialog = false
+                        onResetDefaults()
+                    },
+                    modifier = Modifier.testTag("confirm_reset_defaults_button"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_reset_dialog_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text(stringResource(R.string.edit_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -736,6 +778,7 @@ private fun StaticInfoRow(
     title: String,
     description: String,
     statusLabel: String,
+    isHealthy: Boolean = true,
 ) {
     Row(
         modifier = Modifier
@@ -758,9 +801,17 @@ private fun StaticInfoRow(
         }
         StatusPill(
             label = statusLabel,
-            icon = Icons.Rounded.CheckCircle,
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            icon = if (isHealthy) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+            containerColor = if (isHealthy) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            },
+            contentColor = if (isHealthy) {
+                MaterialTheme.colorScheme.onTertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            },
         )
     }
 }
@@ -773,6 +824,7 @@ private fun ActionRow(
     onClick: () -> Unit,
     testTag: String,
     trailingIcon: ImageVector? = null,
+    actionLabelRes: Int = R.string.settings_action_run,
 ) {
     Row(
         modifier = Modifier
@@ -804,7 +856,7 @@ private fun ActionRow(
             )
         } else {
             TextButton(onClick = onClick) {
-                Text(stringResource(R.string.settings_status_action))
+                Text(stringResource(actionLabelRes))
             }
         }
     }

@@ -475,6 +475,9 @@ private val ANDARAI_TIMEZONE: TimeZone = TimeZone.getTimeZone("America/Bahia")
 private val DATE_TIME_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
     override fun initialValue() = SimpleDateFormat("dd MMM • HH:mm", PT_BR_LOCALE)
 }
+private val DAY_MONTH_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue() = SimpleDateFormat("dd/MM", PT_BR_LOCALE)
+}
 private val CLOCK_TIME_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
     override fun initialValue() = SimpleDateFormat("HH:mm", PT_BR_LOCALE)
 }
@@ -486,6 +489,10 @@ private val ANDARAI_CLOCK_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
 
 fun formatDateTimePtBr(timestampMillis: Long): String {
     return DATE_TIME_FORMATTER.get()!!.format(Date(timestampMillis))
+}
+
+fun formatDayMonthPtBr(timestampMillis: Long): String {
+    return DAY_MONTH_FORMATTER.get()!!.format(Date(timestampMillis))
 }
 
 fun formatClockTime(timestampMillis: Long): String {

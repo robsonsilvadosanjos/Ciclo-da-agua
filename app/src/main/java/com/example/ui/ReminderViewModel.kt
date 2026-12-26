@@ -16,12 +16,14 @@ import com.example.model.HistoryFilter
 import com.example.model.NextReminderInfo
 import com.example.model.ReminderPreferencesState
 import com.example.model.ReminderSlot
+import com.example.model.ReminderSource
 import com.example.model.SlotConfig
 import com.example.model.SystemHealthState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,9 +65,6 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             exactAlarmsGranted = true,
             ignoringBatteryOptimizations = false,
             watchdogEnqueued = true,
-            writeSettingsGranted = false,
-            overlayGranted = false,
-            audioPermissionGranted = false,
         ),
     )
     private val filterFlow = MutableStateFlow(HistoryFilter.ALL)
@@ -141,9 +140,11 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             while (true) {
                 delay(15_000L)
-                nowFlow.value = System.currentTimeMillis()
-                preferencesFlow.value = prefs.load()
-                completedDaysFlow.value = prefs.getCompletedDayKeys()
+                if (nowFlow.subscriptionCount.value > 0) {
+                    nowFlow.value = System.currentTimeMillis()
+                    preferencesFlow.value = prefs.load()
+                    completedDaysFlow.value = prefs.getCompletedDayKeys()
+                }
             }
         }
     }
@@ -233,8 +234,10 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 ReminderScheduler.cancelFollowUpReminder(appContext, slot)
                 ReminderScheduler.cancelSnoozeReminder(appContext, slot)
             }
-            val matchingLogs = uiState.value.logs.filter {
-                it.slotId == slot.id && ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == todayKey
+            val matchingLogs = dao.getAllOnce().filter {
+                it.slotId == slot.id &&
+                    it.source != ReminderSource.TEST.code &&
+                    ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == todayKey
             }
             matchingLogs.forEach { entry ->
                 dao.updateCompleted(entry.id, newCompleted)
@@ -357,11 +360,19 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     fun toggleLogCompleted(id: Long, completed: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             dao.updateCompleted(id, completed)
-            val entry = uiState.value.logs.firstOrNull { it.id == id }
-            if (entry != null) {
+            val allLogs = dao.getAllOnce()
+            val entry = allLogs.firstOrNull { it.id == id }
+            if (entry != null && entry.source != ReminderSource.TEST.code) {
                 val slot = ReminderSlot.fromId(entry.slotId)
-                prefs.setSlotCompletedForDate(slot, completed, entry.triggeredAtMillis)
-                if (completed) {
+                val entryDateKey = ReminderPreferences.dateKeyFor(entry.triggeredAtMillis)
+                val anyCompletedOnDate = allLogs.any {
+                    it.slotId == entry.slotId &&
+                        it.source != ReminderSource.TEST.code &&
+                        ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == entryDateKey &&
+                        it.completed
+                }
+                prefs.setSlotCompletedForDate(slot, anyCompletedOnDate, entry.triggeredAtMillis)
+                if (anyCompletedOnDate) {
                     ReminderScheduler.cancelFollowUpReminder(appContext, slot)
                 }
                 completedDaysFlow.value = prefs.getCompletedDayKeys()
@@ -379,8 +390,9 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun exportHistoryCsv(): File {
-        return prefs.exportHistoryCsv(appContext, uiState.value.logs)
+    suspend fun exportHistoryCsv(): File = withContext(Dispatchers.IO) {
+        val logs = dao.getAllOnce()
+        prefs.exportHistoryCsv(appContext, logs)
     }
 
     fun resetDefaults() {
@@ -424,10 +436,13 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             if (openDialogOnResult) showUpdateDialogFlow.value = true
             return
         }
-        if (current is UpdateCheckState.ReadyToInstall && java.io.File(current.apkPath).exists()) {
+        if (current is UpdateCheckState.ReadyToInstall && File(current.apkPath).exists()) {
             refreshInstallPermission()
             if (openDialogOnResult) showUpdateDialogFlow.value = true
             return
+        }
+        if (current is UpdateCheckState.ReadyToInstall) {
+            updateStateFlow.value = UpdateCheckState.Idle
         }
         viewModelScope.launch {
             updateStateFlow.value = UpdateCheckState.Checking

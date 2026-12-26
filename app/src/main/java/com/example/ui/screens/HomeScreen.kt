@@ -80,9 +80,7 @@ import com.example.ui.components.LiquidGlassWell
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatClockTime
 import com.example.ui.components.formatCountdown
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.example.ui.components.formatDayMonthPtBr
 
 @Composable
 fun HomeScreen(
@@ -152,12 +150,11 @@ fun HomeScreen(
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {
-                    val dateFmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
                     ActionBanner(
                         icon = Icons.Rounded.PauseCircle,
                         title = stringResource(
                             R.string.home_pause_banner_title,
-                            dateFmt.format(Date(state.preferences.pausedUntilMillis)),
+                            formatDayMonthPtBr(state.preferences.pausedUntilMillis),
                         ),
                         description = stringResource(R.string.home_pause_banner_desc),
                         actionLabel = stringResource(R.string.home_pause_resume_btn),
@@ -571,11 +568,15 @@ private fun NextReminderHeroCard(
                     val dayText = if (nextReminder.isToday) {
                         stringResource(R.string.home_today_label)
                     } else {
-                        val fmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
                         val tomorrow = formatDateIsTomorrow(nextReminder.triggerAtMillis, nowMillis)
-                        if (tomorrow) stringResource(R.string.home_tomorrow_label) else fmt.format(Date(nextReminder.triggerAtMillis))
+                        if (tomorrow) stringResource(R.string.home_tomorrow_label) else formatDayMonthPtBr(nextReminder.triggerAtMillis)
                     }
                     val countdown = formatCountdown(nextReminder.triggerAtMillis, nowMillis)
+                    val countdownBadgeText = if (countdown == "agora") {
+                        stringResource(R.string.home_countdown_now_format, dayText)
+                    } else {
+                        stringResource(R.string.home_countdown_format, dayText, countdown)
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             verticalAlignment = Alignment.Bottom,
@@ -604,7 +605,7 @@ private fun NextReminderHeroCard(
                                 modifier = Modifier.padding(bottom = 8.dp),
                             ) {
                                 Text(
-                                    text = "$dayText • ${stringResource(R.string.home_countdown_prefix)} $countdown",
+                                    text = countdownBadgeText,
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                     ),
@@ -749,6 +750,8 @@ private fun ScheduleSlotCard(
                                 text = slotLabel,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (config.enabled) activeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(

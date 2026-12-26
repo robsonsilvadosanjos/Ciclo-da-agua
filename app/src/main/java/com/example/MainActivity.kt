@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
@@ -78,7 +80,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.ReminderSlot
-import com.example.ui.ReminderUiState
 import com.example.ui.ReminderViewModel
 import com.example.ui.components.AmbientLiquidBackground
 import com.example.ui.components.EditSlotSheet
@@ -126,7 +127,7 @@ class MainActivity : ComponentActivity() {
             val viewModel: ReminderViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             MyApplicationTheme(themeStyle = uiState.preferences.themeStyle) {
-                RitmoApp(viewModel = viewModel, uiState = uiState)
+                RitmoApp(viewModel = viewModel)
             }
         }
     }
@@ -135,7 +136,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RitmoApp(
     viewModel: ReminderViewModel = viewModel(),
-    uiState: ReminderUiState = viewModel.uiState.collectAsStateWithLifecycle().value,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -165,7 +165,17 @@ private fun RitmoApp(
             if (alreadyGranted) {
                 viewModel.onPermissionUpdated(true)
             } else {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                val activity = context as? ComponentActivity
+                val shouldShowRationale = activity != null &&
+                    ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+                if (askedInitialPermission && !shouldShowRationale) {
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                    runCatching { context.startActivity(intent) }
+                } else {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -242,16 +252,6 @@ private fun RitmoApp(
         runCatching { context.startActivity(intent) }
     }
 
-    val launchApkInstaller: (File) -> Unit = { apkFile ->
-        if (AppUpdateChecker.canInstallUnknownApps(context)) {
-            runCatching {
-                context.startActivity(AppUpdateChecker.buildInstallApkIntent(context, apkFile))
-            }
-        } else {
-            viewModel.refreshInstallPermission()
-        }
-    }
-
     LaunchedEffect(Unit) {
         if (!askedInitialPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             askedInitialPermission = true
@@ -285,7 +285,10 @@ private fun RitmoApp(
     val pauseEnabledSnackbarMsg = stringResource(R.string.home_pause_enabled_snackbar)
     val pauseResumedSnackbarMsg = stringResource(R.string.home_pause_resumed_snackbar)
     val exportCsvSnackbar = stringResource(R.string.history_export_snackbar)
+    val exportCsvErrorSnackbar = stringResource(R.string.history_export_error_snackbar)
     val exportCsvChooserTitle = stringResource(R.string.history_export_chooser_title)
+    val missingApkSnackbar = stringResource(R.string.updates_ready_missing_apk)
+    val installErrorSnackbar = stringResource(R.string.updates_install_error)
 
     val showSnackbar: (String) -> Unit = { message ->
         coroutineScope.launch {
@@ -293,16 +296,37 @@ private fun RitmoApp(
         }
     }
 
-    val exportHistory: () -> Unit = {
-        val file = viewModel.exportHistoryCsv()
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/csv"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val safeLaunchApkInstaller: (File) -> Unit = { apkFile ->
+        if (!apkFile.exists()) {
+            viewModel.dismissUpdateDialog()
+            showSnackbar(missingApkSnackbar)
+            viewModel.checkForAppUpdates(openDialogOnResult = false)
+        } else if (AppUpdateChecker.canInstallUnknownApps(context)) {
+            val result = runCatching {
+                context.startActivity(AppUpdateChecker.buildInstallApkIntent(context, apkFile))
+            }
+            if (result.isFailure) {
+                showSnackbar(installErrorSnackbar)
+            }
+        } else {
+            viewModel.refreshInstallPermission()
         }
-        runCatching { context.startActivity(Intent.createChooser(intent, exportCsvChooserTitle)) }
-        showSnackbar(exportCsvSnackbar)
+    }
+
+    val exportHistory: () -> Unit = {
+        coroutineScope.launch {
+            val result = runCatching {
+                val file = viewModel.exportHistoryCsv()
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(intent, exportCsvChooserTitle))
+            }
+            showSnackbar(if (result.isSuccess) exportCsvSnackbar else exportCsvErrorSnackbar)
+        }
     }
 
     AmbientLiquidBackground {
@@ -401,6 +425,7 @@ private fun RitmoApp(
                                 NavigationRail(
                                     containerColor = Color.Transparent,
                                     windowInsets = WindowInsets(0, 0, 0, 0),
+                                    modifier = Modifier.widthIn(min = 108.dp),
                                 ) {
                                     AppDestination.entries.forEach { destination ->
                                         val selected = currentDestination == destination
@@ -534,11 +559,11 @@ private fun RitmoApp(
             onDismiss = viewModel::dismissUpdateDialog,
             onOpenUrl = openExternalUrl,
             onStartDownload = {
-                viewModel.startInAppUpdateDownload(onReadyToLaunchInstaller = launchApkInstaller)
+                viewModel.startInAppUpdateDownload(onReadyToLaunchInstaller = safeLaunchApkInstaller)
             },
             onCancelDownload = viewModel::cancelInAppUpdateDownload,
             onOpenInstallPermission = openUnknownSourcesSettings,
-            onInstallApk = launchApkInstaller,
+            onInstallApk = safeLaunchApkInstaller,
             onRetry = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
         )
     }
@@ -610,7 +635,15 @@ private fun UpdateCheckDialog(
                         },
                         modifier = Modifier.testTag("update_download_button"),
                     ) {
-                        Text(stringResource(R.string.updates_dialog_download_btn))
+                        Text(
+                            stringResource(
+                                if (hasDirectApk) {
+                                    R.string.updates_dialog_download_btn
+                                } else {
+                                    R.string.updates_dialog_open_page_action
+                                },
+                            ),
+                        )
                     }
                 },
                 dismissButton = {
@@ -628,7 +661,7 @@ private fun UpdateCheckDialog(
             } else {
                 0f
             }
-            val downloadedText = AppUpdateChecker.formatApkSizeMb(state.downloadedBytes) ?: "0.0 MB"
+            val downloadedText = AppUpdateChecker.formatApkSizeMb(state.downloadedBytes) ?: "0,0 MB"
             AlertDialog(
                 onDismissRequest = onCancelDownload,
                 containerColor = dialogContainer,

@@ -21,6 +21,7 @@ import java.net.URI
 import java.net.URL
 import java.net.UnknownHostException
 import java.security.MessageDigest
+import java.util.Locale
 
 sealed interface UpdateCheckState {
     data object Idle : UpdateCheckState
@@ -130,7 +131,7 @@ object AppUpdateChecker {
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
     ): UpdateCheckState = withContext(Dispatchers.IO) {
         val safeUrl = sanitizeTrustedGitHubHttpsUrl(downloadUrl)
-            ?: return@withContext UpdateCheckState.Error("Endereço para baixar inválido ou não confiável.")
+            ?: return@withContext UpdateCheckState.Error("Endereço de download inválido ou não confiável.")
         if (!safeUrl.contains(".apk", ignoreCase = true) && expectedSizeBytes == null) {
             return@withContext UpdateCheckState.Error("Nenhum arquivo APK direto encontrado nesta versão.")
         }
@@ -244,6 +245,14 @@ object AppUpdateChecker {
             } else {
                 UpdateCheckState.Error("Erro de rede ao baixar a atualização. Tente novamente.")
             }
+        } catch (e: IllegalStateException) {
+            partFile.delete()
+            val message = if (e.message?.contains("redirect", ignoreCase = true) == true) {
+                "O redirecionamento do servidor não é confiável."
+            } else {
+                "Não foi possível concluir o recebimento da atualização."
+            }
+            UpdateCheckState.Error(message)
         } catch (_: Exception) {
             partFile.delete()
             UpdateCheckState.Error("Não foi possível concluir o recebimento da atualização.")
@@ -458,8 +467,10 @@ object AppUpdateChecker {
     fun formatApkSizeMb(bytes: Long?): String? {
         if (bytes == null || bytes <= 0L) return null
         val mb = bytes.toDouble() / (1024.0 * 1024.0)
-        return "%.1f MB".format(mb)
+        return String.format(PT_BR_LOCALE, "%.1f MB", mb)
     }
+
+    private val PT_BR_LOCALE: Locale = Locale.forLanguageTag("pt-BR")
 
     fun cleanReleaseNotes(raw: String): String {
         return raw

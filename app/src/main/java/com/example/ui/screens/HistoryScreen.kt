@@ -54,6 +54,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,9 +84,11 @@ fun HistoryScreen(
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
 
+    val realLogs = remember(state.logs) { state.logs.filter { it.source != ReminderSource.TEST.code } }
     val totalCount = state.logs.size
-    val completedCount = remember(state.logs) { state.logs.count { it.completed } }
-    val completionRate = if (totalCount == 0) 0 else (completedCount * 100) / totalCount
+    val realTotalCount = realLogs.size
+    val completedCount = remember(realLogs) { realLogs.count { it.completed } }
+    val completionRate = if (realTotalCount == 0) 0 else (completedCount * 100) / realTotalCount
 
     val filteredLogs = remember(state.logs, state.filter) {
         when (state.filter) {
@@ -159,7 +163,7 @@ fun HistoryScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     StatCard(
-                        value = totalCount.toString(),
+                        value = realTotalCount.toString(),
                         label = stringResource(R.string.history_stat_total),
                         modifier = Modifier.weight(1f),
                     )
@@ -306,14 +310,23 @@ private fun WeeklyConsistencyCard(days: List<DayCycleSummary>) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 days.forEach { day ->
+                    val hasAnySlot = day.morningEnabledOnDay || day.eveningEnabledOnDay
                     val allDone = (!day.morningEnabledOnDay || day.morningCompleted) &&
                         (!day.eveningEnabledOnDay || day.eveningCompleted) &&
-                        (day.morningEnabledOnDay || day.eveningEnabledOnDay)
+                        hasAnySlot
+                    val dayStatusCd = when {
+                        !hasAnySlot -> stringResource(R.string.history_week_day_off_cd, day.shortDayLabel)
+                        allDone -> stringResource(R.string.history_week_day_done_cd, day.shortDayLabel)
+                        else -> stringResource(R.string.history_week_day_pending_cd, day.shortDayLabel)
+                    }
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = dayStatusCd
+                            }
                             .clip(RoundedCornerShape(14.dp))
                             .background(
                                 if (day.isToday) {

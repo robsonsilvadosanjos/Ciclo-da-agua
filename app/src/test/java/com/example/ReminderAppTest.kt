@@ -195,7 +195,7 @@ class ReminderAppTest {
         val parsed = available as UpdateCheckState.UpdateAvailable
         assertEquals("v1.2.0-b20", parsed.latestTag)
         assertTrue(parsed.downloadUrl.endsWith(".apk"))
-        assertEquals("10.0 MB", AppUpdateChecker.formatApkSizeMb(parsed.apkSizeBytes))
+        assertEquals("10,0 MB", AppUpdateChecker.formatApkSizeMb(parsed.apkSizeBytes))
 
         val upToDate = AppUpdateChecker.parseReleaseJson(sampleJson, "1.2.0")
         assertTrue(upToDate is UpdateCheckState.UpToDate)
@@ -231,6 +231,27 @@ class ReminderAppTest {
             exportCsv,
         )
         assertEquals("${context.packageName}.fileprovider", csvUri.authority)
+
+        val prefs = ReminderPreferences(context)
+        val generatedCsv = prefs.exportHistoryCsv(
+            context,
+            listOf(
+                ReminderLogEntity(
+                    id = 1L,
+                    slotId = ReminderSlot.EVENING.id,
+                    title = "=SUM(A1:A2)",
+                    message = "Teste de exportação",
+                    triggeredAtMillis = millisAt(2026, Calendar.DECEMBER, 24, 19, 15),
+                    source = ReminderSource.ALARM.code,
+                    completed = true,
+                ),
+            ),
+        )
+        val csvContent = generatedCsv.readText(Charsets.UTF_8)
+        assertTrue(csvContent.startsWith("\uFEFF"))
+        assertTrue(csvContent.contains("\"Fim de tarde\""))
+        assertFalse(csvContent.contains("(18:00)"))
+        assertTrue(csvContent.contains("\"'=SUM(A1:A2)\""))
     }
 
     @Test

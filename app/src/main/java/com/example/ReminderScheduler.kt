@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -133,7 +132,7 @@ object ReminderScheduler {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_TEST_REMINDER
             putExtra(ReminderReceiver.EXTRA_SLOT_ID, slot.id)
-            putExtra(ReminderReceiver.EXTRA_TITLE, "${config.title} (Teste)")
+            putExtra(ReminderReceiver.EXTRA_TITLE, "${config.title} (${context.getString(R.string.notification_test_suffix)})")
             putExtra(ReminderReceiver.EXTRA_MESSAGE, message)
         }
         context.sendBroadcast(intent)
@@ -334,26 +333,11 @@ object ReminderScheduler {
         }
         val watchdogEnqueued = workInfos.any { !it.state.isFinished }
 
-        val writeSettingsGranted = Settings.System.canWrite(context)
-        val overlayGranted = Settings.canDrawOverlays(context)
-        val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_AUDIO
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
-        val audioPermissionGranted = ContextCompat.checkSelfPermission(
-            context,
-            audioPermission,
-        ) == PackageManager.PERMISSION_GRANTED
-
         return SystemHealthState(
             notificationsGranted = notificationsGranted,
             exactAlarmsGranted = exactAlarmsGranted,
             ignoringBatteryOptimizations = ignoringBattery,
             watchdogEnqueued = watchdogEnqueued,
-            writeSettingsGranted = writeSettingsGranted,
-            overlayGranted = overlayGranted,
-            audioPermissionGranted = audioPermissionGranted,
         )
     }
 }

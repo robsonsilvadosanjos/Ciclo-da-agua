@@ -197,10 +197,12 @@ class ReminderPreferences(private val context: Context) {
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val csvFile = File(exportDir, "ciclo-da-agua-historico.csv")
         csvFile.printWriter(Charsets.UTF_8).use { writer ->
+            // UTF-8 BOM ensures Excel opens pt-BR accents properly.
+            writer.write('\uFEFF'.code)
             writer.println("ID,Período,Título,Mensagem,DataHora,Origem,Concluído")
             logs.forEach { log ->
                 val dateStr = formatDateTimePtBrForCsv(log.triggeredAtMillis)
-                val slotName = if (log.slotId == "morning") "Manhã (09:00)" else "Tarde (18:00)"
+                val slotName = if (log.slotId == ReminderSlot.MORNING.id) "Manhã" else "Fim de tarde"
                 val sourceLabel = when (log.source) {
                     "alarm" -> "Alarme"
                     "worker" -> "Segundo plano"
@@ -208,17 +210,25 @@ class ReminderPreferences(private val context: Context) {
                     else -> log.source
                 }
                 val completedLabel = if (log.completed) "Sim" else "Não"
-                val cleanTitle = log.title.replace("\"", "\"\"")
-                val cleanMsg = log.message.replace("\"", "\"\"")
+                val cleanTitle = sanitizeCsvCell(log.title)
+                val cleanMsg = sanitizeCsvCell(log.message)
                 writer.println("${log.id},\"$slotName\",\"$cleanTitle\",\"$cleanMsg\",\"$dateStr\",\"$sourceLabel\",\"$completedLabel\"")
             }
         }
         return csvFile
     }
 
+    private fun sanitizeCsvCell(value: String): String {
+        val escaped = value.replace("\"", "\"\"")
+        return if (escaped.isNotEmpty() && escaped[0] in listOf('=', '+', '-', '@', '\t', '\r')) {
+            "'$escaped"
+        } else {
+            escaped
+        }
+    }
+
     private fun formatDateTimePtBrForCsv(timestampMillis: Long): String {
-        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("pt-BR"))
-        return formatter.format(Date(timestampMillis))
+        return CSV_DATE_TIME_FORMATTER.get()!!.format(Date(timestampMillis))
     }
 
     fun resetDefaults() {
@@ -337,9 +347,16 @@ class ReminderPreferences(private val context: Context) {
             "Pausa das 18h: faça uma revisão rápida antes de descansar.",
         )
 
+        private val PT_BR_LOCALE: Locale = Locale.forLanguageTag("pt-BR")
+        private val DATE_KEY_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        }
+        private val CSV_DATE_TIME_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue() = SimpleDateFormat("dd/MM/yyyy HH:mm", PT_BR_LOCALE)
+        }
+
         fun dateKeyFor(timeMillis: Long): String {
-            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            return formatter.format(Date(timeMillis))
+            return DATE_KEY_FORMATTER.get()!!.format(Date(timeMillis))
         }
 
         fun slotCompletionKey(slot: ReminderSlot, timeMillis: Long): String {

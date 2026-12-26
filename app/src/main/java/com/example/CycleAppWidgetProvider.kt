@@ -7,8 +7,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import com.example.data.ReminderDatabase
 import com.example.data.ReminderPreferences
 import com.example.model.ReminderSlot
+import com.example.model.ReminderSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,21 +34,51 @@ class CycleAppWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == ACTION_TOGGLE_TODAY_SLOT) {
             val slot = ReminderSlot.fromId(intent.getStringExtra(EXTRA_SLOT_ID))
-            val prefs = ReminderPreferences(context)
+            val appContext = context.applicationContext
+            val prefs = ReminderPreferences(appContext)
             val now = System.currentTimeMillis()
+            val todayKey = ReminderPreferences.dateKeyFor(now)
             val newCompleted = !prefs.isSlotCompletedForDate(slot, now)
             prefs.setSlotCompletedForDate(slot, newCompleted, now)
             if (newCompleted) {
-                ReminderScheduler.cancelFollowUpReminder(context, slot)
-                ReminderScheduler.cancelSnoozeReminder(context, slot)
+                ReminderScheduler.cancelFollowUpReminder(appContext, slot)
+                ReminderScheduler.cancelSnoozeReminder(appContext, slot)
             }
-            requestUpdate(context)
+            requestUpdate(appContext)
+
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val dao = ReminderDatabase.getInstance(appContext).reminderLogDao()
+                    dao.getAllOnce()
+                        .filter {
+                            it.slotId == slot.id &&
+                                it.source != ReminderSource.TEST.code &&
+                                ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == todayKey
+                        }
+                        .forEach { entry ->
+                            dao.updateCompleted(entry.id, newCompleted)
+                        }
+                } catch (_: Exception) {
+                    // Best-effort sync with history DB.
+                } finally {
+                    pendingResult.finish()
+                }
+            }
         }
     }
 
     companion object {
         const val ACTION_TOGGLE_TODAY_SLOT = "com.example.widget.ACTION_TOGGLE_TODAY_SLOT"
         private const val EXTRA_SLOT_ID = "SLOT_ID"
+
+        private val PT_BR_LOCALE: Locale = Locale.forLanguageTag("pt-BR")
+        private val DAY_MONTH_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue() = SimpleDateFormat("dd/MM", PT_BR_LOCALE)
+        }
+        private val TIME_FORMATTER = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue() = SimpleDateFormat("HH:mm", PT_BR_LOCALE)
+        }
 
         fun requestUpdate(context: Context) {
             runCatching {
@@ -74,37 +109,39 @@ class CycleAppWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_cycle_status)
 
             val streakLabel = when {
-                streak >= 2 -> "$streak dias seguidos"
-                streak == 1 -> "1 dia concluído"
-                else -> "Hoje"
+                streak >= 2 -> context.getString(R.string.widget_streak_plural, streak)
+                streak == 1 -> context.getString(R.string.widget_streak_one)
+                else -> context.getString(R.string.widget_streak_zero)
             }
             views.setTextViewText(R.id.widget_streak, streakLabel)
 
             val nextText = when {
                 state.isPaused(now) -> {
-                    val fmt = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
-                    "Em pausa até ${fmt.format(Date(state.pausedUntilMillis))}"
+                    val formatted = DAY_MONTH_FORMATTER.get()!!.format(Date(state.pausedUntilMillis))
+                    context.getString(R.string.widget_paused_until, formatted)
                 }
                 next == null -> context.getString(R.string.home_all_paused_title)
                 else -> {
-                    val timeFmt = SimpleDateFormat("HH:mm", Locale.forLanguageTag("pt-BR"))
-                    val dayWord = if (next.isToday) "Hoje" else "Amanhã"
-                    val actionWord = if (next.slot == ReminderSlot.MORNING) "Ligar água" else "Desligar água"
-                    "Próximo: $dayWord ${timeFmt.format(Date(next.triggerAtMillis))} • $actionWord"
+                    val dayWord = context.getString(
+                        if (next.isToday) R.string.home_today_label else R.string.home_tomorrow_label,
+                    )
+                    val actionWord = context.getString(
+                        if (next.slot == ReminderSlot.MORNING) R.string.widget_action_morning else R.string.widget_action_evening,
+                    )
+                    val timeText = TIME_FORMATTER.get()!!.format(Date(next.triggerAtMillis))
+                    context.getString(R.string.widget_next_format, dayWord, timeText, actionWord)
                 }
             }
             views.setTextViewText(R.id.widget_next_info, nextText)
 
-            val morningText = if (morningDone) {
-                "✓ Ligar ${state.morning.formattedTime}"
-            } else {
-                "Ligar ${state.morning.formattedTime}"
-            }
-            val eveningText = if (eveningDone) {
-                "✓ Desligar ${state.evening.formattedTime}"
-            } else {
-                "Desligar ${state.evening.formattedTime}"
-            }
+            val morningText = context.getString(
+                if (morningDone) R.string.widget_btn_morning_done else R.string.widget_btn_morning,
+                state.morning.formattedTime,
+            )
+            val eveningText = context.getString(
+                if (eveningDone) R.string.widget_btn_evening_done else R.string.widget_btn_evening,
+                state.evening.formattedTime,
+            )
 
             views.setTextViewText(R.id.widget_btn_morning, morningText)
             views.setInt(
