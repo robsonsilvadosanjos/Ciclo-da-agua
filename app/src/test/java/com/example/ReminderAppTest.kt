@@ -44,7 +44,7 @@ class ReminderAppTest {
     }
 
     @Test
-    fun `findNextReminder picks 18h between 09h and 18h and returns null when both paused`() {
+    fun `findNextReminder picks 18h30 between 09h and 18h30 and returns null when both paused`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = ReminderPreferences(context)
         prefs.resetDefaults()
@@ -58,6 +58,16 @@ class ReminderAppTest {
         assertNotNull(next)
         assertEquals(ReminderSlot.EVENING, next?.slot)
         assertTrue(next?.isToday == true)
+
+        val at1815 = millisAt(2026, Calendar.DECEMBER, 24, 18, 15)
+        val stillEvening = ReminderScheduler.findNextReminder(context, state, at1815)
+        assertEquals(ReminderSlot.EVENING, stillEvening?.slot)
+        assertTrue(stillEvening?.isToday == true)
+
+        val at1831 = millisAt(2026, Calendar.DECEMBER, 24, 18, 31)
+        val nextMorning = ReminderScheduler.findNextReminder(context, state, at1831)
+        assertEquals(ReminderSlot.MORNING, nextMorning?.slot)
+        assertFalse(nextMorning?.isToday == true)
 
         prefs.setSlotEnabled(ReminderSlot.MORNING, false)
         prefs.setSlotEnabled(ReminderSlot.EVENING, false)
@@ -254,6 +264,7 @@ class ReminderAppTest {
         assertTrue(csvContent.startsWith("\uFEFF"))
         assertTrue(csvContent.contains("\"Fim de tarde\""))
         assertFalse(csvContent.contains("(18:00)"))
+        assertFalse(csvContent.contains("(18:30)"))
         assertTrue(csvContent.contains("\"'=SUM(A1:A2)\""))
     }
 
@@ -413,5 +424,44 @@ class ReminderAppTest {
         val nextParts = com.example.ui.components.formatAndaraiClockParts(nextSecondMillis)
         assertEquals("16:37", nextParts.hourMinute)
         assertEquals("46", nextParts.seconds)
+    }
+
+    @Test
+    fun `evening 18h00 migrates once to 18h30 while preserving custom time`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val rawPrefs = context.getSharedPreferences("ritmo_reminder_prefs", Context.MODE_PRIVATE)
+
+        // Simula instalação antiga com 18:00 salvo antes da migração
+        rawPrefs.edit()
+            .putInt("evening_hour", 18)
+            .putInt("evening_minute", 0)
+            .putBoolean("migrated_evening_1830", false)
+            .commit()
+
+        val prefs = ReminderPreferences(context)
+        val migratedState = prefs.load()
+        assertEquals(18, migratedState.evening.hour)
+        assertEquals(30, migratedState.evening.minute)
+        assertEquals("18:30", migratedState.evening.formattedTime)
+        assertTrue(rawPrefs.getBoolean("migrated_evening_1830", false))
+
+        // Se o usuário escolher outro horário após a migração, ele deve ser preservado
+        rawPrefs.edit()
+            .putInt("evening_hour", 18)
+            .putInt("evening_minute", 0)
+            .commit()
+        val userChosenState = prefs.load()
+        assertEquals(18, userChosenState.evening.hour)
+        assertEquals(0, userChosenState.evening.minute)
+
+        // Se instalação antiga tinha horário personalizado (ex: 19:15), não sobrescreve
+        rawPrefs.edit()
+            .putInt("evening_hour", 19)
+            .putInt("evening_minute", 15)
+            .putBoolean("migrated_evening_1830", false)
+            .commit()
+        val customState = prefs.load()
+        assertEquals(19, customState.evening.hour)
+        assertEquals(15, customState.evening.minute)
     }
 }
