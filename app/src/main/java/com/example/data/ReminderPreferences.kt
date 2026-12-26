@@ -63,11 +63,22 @@ class ReminderPreferences(private val context: Context) {
         val storedMsgA = prefs.getString("${prefix}_msg_a", defaultMsgA).orEmpty()
         val storedMsgB = prefs.getString("${prefix}_msg_b", defaultMsgB).orEmpty()
 
+        if (slot == ReminderSlot.EVENING && !prefs.getBoolean(KEY_MIGRATED_EVENING_1830, false)) {
+            val savedHour = prefs.getInt("${prefix}_hour", slot.defaultHour)
+            val savedMinute = prefs.getInt("${prefix}_minute", slot.defaultMinute)
+            prefs.edit {
+                if (savedHour == 18 && savedMinute == 0) {
+                    putInt("${prefix}_minute", 30)
+                }
+                putBoolean(KEY_MIGRATED_EVENING_1830, true)
+            }
+        }
+
         return SlotConfig(
             slot = slot,
             enabled = prefs.getBoolean("${prefix}_enabled", true),
             hour = prefs.getInt("${prefix}_hour", slot.defaultHour).coerceIn(0, 23),
-            minute = prefs.getInt("${prefix}_minute", 0).coerceIn(0, 59),
+            minute = prefs.getInt("${prefix}_minute", slot.defaultMinute).coerceIn(0, 59),
             title = storedTitle.takeUnless { it.isBlank() || it in LEGACY_DEFAULT_STRINGS } ?: defaultTitle,
             messageA = storedMsgA.takeUnless { it.isBlank() || it in LEGACY_DEFAULT_STRINGS } ?: defaultMsgA,
             messageB = storedMsgB.takeUnless { it.isBlank() || it in LEGACY_DEFAULT_STRINGS } ?: defaultMsgB,
@@ -247,6 +258,7 @@ class ReminderPreferences(private val context: Context) {
             putBoolean(KEY_FOLLOW_UP_ENABLED, true)
             putInt(KEY_FOLLOW_UP_DELAY_MINUTES, DEFAULT_FOLLOW_UP_MINUTES)
             putString(KEY_THEME_STYLE, AppThemeStyle.SUNSET.code)
+            putBoolean(KEY_MIGRATED_EVENING_1830, true)
         }
     }
 
@@ -336,6 +348,7 @@ class ReminderPreferences(private val context: Context) {
         private const val KEY_LAST_AUTO_UPDATE_CHECK = "last_auto_update_check"
         private const val KEY_COMPLETED_DAY_SLOTS = "completed_day_slots"
         private const val KEY_THEME_STYLE = "theme_style"
+        private const val KEY_MIGRATED_EVENING_1830 = "migrated_evening_1830"
         private const val DEFAULT_FOLLOW_UP_MINUTES = 20
 
         private val LEGACY_DEFAULT_STRINGS = setOf(

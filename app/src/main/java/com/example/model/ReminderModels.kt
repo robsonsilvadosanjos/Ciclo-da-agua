@@ -15,10 +15,11 @@ val ALL_WEEKDAYS: Set<Int> = setOf(
 enum class ReminderSlot(
     val id: String,
     val defaultHour: Int,
+    val defaultMinute: Int,
     val requestCode: Int,
 ) {
-    MORNING(id = "morning", defaultHour = 9, requestCode = 9),
-    EVENING(id = "evening", defaultHour = 18, requestCode = 18);
+    MORNING(id = "morning", defaultHour = 9, defaultMinute = 0, requestCode = 9),
+    EVENING(id = "evening", defaultHour = 18, defaultMinute = 30, requestCode = 18);
 
     companion object {
         fun fromId(id: String?): ReminderSlot =

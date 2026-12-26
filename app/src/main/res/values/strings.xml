@@ -176,9 +176,9 @@
     <string name="settings_verify_worker_desc">Executa checagem imediata de redundância.</string>
     <string name="settings_worker_enqueued_snackbar">Verificação em segundo plano acionada.</string>
     <string name="settings_reset_defaults_btn">Restaurar configurações padrão</string>
-    <string name="settings_reset_defaults_desc">Volta horários (09:00 e 18:00), textos e tema para o padrão.</string>
+    <string name="settings_reset_defaults_desc">Volta horários (09:00 e 18:30), textos e tema para o padrão.</string>
     <string name="settings_reset_dialog_title">Restaurar padrões?</string>
-    <string name="settings_reset_dialog_body">Os horários (09:00 e 18:00), os textos dos avisos, a pausa e o estilo de cores serão redefinidos para o padrão.</string>
+    <string name="settings_reset_dialog_body">Os horários (09:00 e 18:30), os textos dos avisos, a pausa e o estilo de cores serão redefinidos para o padrão.</string>
     <string name="settings_reset_dialog_confirm">Restaurar</string>
     <string name="settings_reset_snackbar">Configurações padrão restauradas.</string>
     <string name="settings_last_check_prefix">Última verificação:</string>

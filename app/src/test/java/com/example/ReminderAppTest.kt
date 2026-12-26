@@ -51,6 +51,9 @@ class ReminderAppTest {
 
         val midday = millisAt(2026, Calendar.DECEMBER, 24, 12, 30)
         val state = prefs.load()
+        assertEquals(18, state.evening.hour)
+        assertEquals(30, state.evening.minute)
+        assertEquals("18:30", state.evening.formattedTime)
         val next = ReminderScheduler.findNextReminder(context, state, midday)
         assertNotNull(next)
         assertEquals(ReminderSlot.EVENING, next?.slot)
