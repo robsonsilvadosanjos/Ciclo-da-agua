@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -72,6 +73,7 @@ fun SettingsScreen(
     state: ReminderUiState,
     onRequestNotifications: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
+    onRequestAudioPermission: () -> Unit,
     onOpenBatterySettings: () -> Unit,
     onOpenWriteSettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
@@ -176,6 +178,24 @@ fun SettingsScreen(
                             ),
                             onClick = onOpenExactAlarmSettings,
                             testTag = "settings_exact_alarm_row",
+                        )
+                        RowDivider()
+                        HealthRow(
+                            icon = Icons.Rounded.MusicNote,
+                            title = stringResource(R.string.settings_audio_title),
+                            description = stringResource(
+                                if (health.audioPermissionGranted) {
+                                    R.string.settings_audio_desc_ok
+                                } else {
+                                    R.string.settings_audio_desc_missing
+                                },
+                            ),
+                            isHealthy = health.audioPermissionGranted,
+                            statusLabel = stringResource(
+                                if (health.audioPermissionGranted) R.string.settings_status_ok else R.string.settings_status_missing,
+                            ),
+                            onClick = onRequestAudioPermission,
+                            testTag = "settings_audio_row",
                         )
                         RowDivider()
                         HealthRow(

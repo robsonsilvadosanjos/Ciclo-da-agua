@@ -336,6 +336,15 @@ object ReminderScheduler {
 
         val writeSettingsGranted = Settings.System.canWrite(context)
         val overlayGranted = Settings.canDrawOverlays(context)
+        val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val audioPermissionGranted = ContextCompat.checkSelfPermission(
+            context,
+            audioPermission,
+        ) == PackageManager.PERMISSION_GRANTED
 
         return SystemHealthState(
             notificationsGranted = notificationsGranted,
@@ -344,6 +353,7 @@ object ReminderScheduler {
             watchdogEnqueued = watchdogEnqueued,
             writeSettingsGranted = writeSettingsGranted,
             overlayGranted = overlayGranted,
+            audioPermissionGranted = audioPermissionGranted,
         )
     }
 }

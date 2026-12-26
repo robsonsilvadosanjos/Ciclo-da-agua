@@ -1,11 +1,13 @@
 package com.example
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
 import androidx.core.net.toUri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -180,9 +182,58 @@ private fun RitmoApp(
         }
     }
 
+    val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.refreshSystemHealth()
+        if (!granted) {
+            val activity = context as? Activity
+            val permanentlyDenied = activity != null &&
+                !ActivityCompat.shouldShowRequestPermissionRationale(activity, audioPermission)
+            if (permanentlyDenied) {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = "package:${context.packageName}".toUri()
+                }
+                runCatching { context.startActivity(intent) }
+            }
+        }
+    }
+
+    val requestAudioPermission: () -> Unit = {
+        val alreadyGranted = ContextCompat.checkSelfPermission(
+            context,
+            audioPermission,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (alreadyGranted) {
+            viewModel.refreshSystemHealth()
+        } else {
+            audioPermissionLauncher.launch(audioPermission)
+        }
+    }
+
     val openExactAlarmSettings: () -> Unit = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = "package:${context.packageName}".toUri()
+            }
+            runCatching { context.startActivity(intent) }
+                .onFailure {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = "package:${context.packageName}".toUri()
+                            },
+                        )
+                    }
+                }
+        } else {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = "package:${context.packageName}".toUri()
             }
             runCatching { context.startActivity(intent) }
@@ -480,6 +531,7 @@ private fun RitmoApp(
                             state = uiState,
                             onRequestNotifications = requestNotifications,
                             onOpenExactAlarmSettings = openExactAlarmSettings,
+                            onRequestAudioPermission = requestAudioPermission,
                             onOpenBatterySettings = openBatterySettings,
                             onOpenWriteSettings = openWriteSettings,
                             onOpenOverlaySettings = openOverlaySettings,

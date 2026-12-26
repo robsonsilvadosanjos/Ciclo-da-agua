@@ -100,6 +100,7 @@ data class SystemHealthState(
     val watchdogEnqueued: Boolean,
     val writeSettingsGranted: Boolean,
     val overlayGranted: Boolean,
+    val audioPermissionGranted: Boolean,
 )
 
 data class NextReminderInfo(

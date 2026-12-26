@@ -53,7 +53,7 @@
     <string name="home_permission_banner_title">Ative as notificações</string>
     <string name="home_permission_banner_desc">Permita alertas para receber seus lembretes pontualmente.</string>
     <string name="home_permission_banner_action">Permitir</string>
-    <string name="home_exact_alarm_banner_title">Permita alarmes exatos</string>
+    <string name="home_exact_alarm_banner_title">Permita alarmes e lembretes</string>
     <string name="home_exact_alarm_banner_desc">Garante que os disparos ocorram exatamente no minuto programado.</string>
     <string name="home_exact_alarm_banner_action">Configurar</string>
     <string name="home_badge_exact">Alarme exato</string>
@@ -120,7 +120,7 @@
     <string name="settings_notif_title">Permissão de notificações</string>
     <string name="settings_notif_desc_ok">Alertas permitidos pelo sistema.</string>
     <string name="settings_notif_desc_missing">Necessária no Android 13+ para exibir os avisos.</string>
-    <string name="settings_exact_title">Alarmes exatos</string>
+    <string name="settings_exact_title">Alarmes e lembretes</string>
     <string name="settings_exact_desc_ok">Disparo preciso garantido pelo agendador do sistema.</string>
     <string name="settings_exact_desc_missing">Sem esta permissão, o sistema pode atrasar alguns minutos.</string>
     <string name="settings_battery_title">Otimização de bateria</string>
@@ -205,4 +205,7 @@
     <string name="settings_overlay_title">Aparecer sobre outros</string>
     <string name="settings_overlay_desc_ok">Permissão concedida para exibir avisos sobre outros apps.</string>
     <string name="settings_overlay_desc_missing">Permite exibir lembretes e alertas por cima de outros aplicativos.</string>
+    <string name="settings_audio_title">Música e áudio</string>
+    <string name="settings_audio_desc_ok">Permissão concedida para acessar músicas e áudios do aparelho.</string>
+    <string name="settings_audio_desc_missing">Permite acessar arquivos de música e áudio para alertas e sons.</string>
 </resources>

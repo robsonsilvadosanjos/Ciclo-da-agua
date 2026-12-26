@@ -63,6 +63,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             watchdogEnqueued = true,
             writeSettingsGranted = false,
             overlayGranted = false,
+            audioPermissionGranted = false,
         ),
     )
     private val filterFlow = MutableStateFlow(HistoryFilter.ALL)
