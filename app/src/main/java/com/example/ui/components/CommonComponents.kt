@@ -9,7 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -49,7 +50,6 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +59,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
@@ -440,21 +442,12 @@ fun BannerArtwork(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(drawableRes)
-    } else {
-        null
-    }
-    Box(modifier = modifier) {
-        AsyncImage(
-            model = drawableRes,
-            contentDescription = contentDescription,
-            placeholder = previewPainter,
-            error = previewPainter,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
+    Image(
+        painter = painterResource(drawableRes),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.fillMaxSize(),
+    )
 }
 
 fun formatCountdown(targetMillis: Long, nowMillis: Long): String {
@@ -499,18 +492,22 @@ fun formatClockTime(timestampMillis: Long): String {
     return CLOCK_TIME_FORMATTER.get()!!.format(Date(timestampMillis))
 }
 
+@Immutable
 data class AndaraiClockParts(
     val hourMinute: String,
     val seconds: String,
     val fullTime: String,
+    val period: String,
 )
 
 fun formatAndaraiClockParts(timestampMillis: Long): AndaraiClockParts {
     val full = ANDARAI_CLOCK_FORMATTER.get()!!.format(Date(timestampMillis))
+    val hour24 = full.substring(0, 2).toIntOrNull() ?: 0
     return AndaraiClockParts(
         hourMinute = full.substring(0, 5),
         seconds = full.substring(6, 8),
         fullTime = full,
+        period = if (hour24 < 12) "AM" else "PM",
     )
 }
 
@@ -518,18 +515,21 @@ fun formatAndaraiClockParts(timestampMillis: Long): AndaraiClockParts {
 fun AndaraiDigitalClock(
     modifier: Modifier = Modifier,
 ) {
+    val lifecycleOwner = LocalLifecycleOwner.current
     var currentMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            currentMillis = now
-            val sleepMs = (1_000L - (now % 1_000L)).coerceIn(50L, 1_000L)
-            delay(sleepMs)
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                currentMillis = now
+                val sleepMs = (1_000L - (now % 1_000L)).coerceIn(50L, 1_000L)
+                delay(sleepMs)
+            }
         }
     }
 
     val parts = remember(currentMillis / 1_000L) { formatAndaraiClockParts(currentMillis) }
-    val clockDescription = stringResource(R.string.home_clock_cd, parts.fullTime)
+    val clockDescription = stringResource(R.string.home_clock_cd, "${parts.fullTime} ${parts.period}")
     val pulseTransition = rememberInfiniteTransition(label = "andarai_clock_pulse")
     val dotAlpha by pulseTransition.animateFloat(
         initialValue = 1f,
@@ -612,6 +612,22 @@ fun AndaraiDigitalClock(
                         maxLines = 1,
                     )
                 }
+                Text(
+                    text = parts.period,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 8.sp,
+                        lineHeight = 9.sp,
+                        letterSpacing = 0.3.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(bottom = 1.dp)
+                        .testTag("andarai_clock_period"),
+                    maxLines = 1,
+                )
             }
         }
     }

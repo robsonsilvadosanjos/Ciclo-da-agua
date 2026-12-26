@@ -526,8 +526,11 @@ private fun HistoryLogCard(
                     modifier = Modifier.padding(top = 2.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val formattedDate = remember(log.triggeredAtMillis) {
+                        formatDateTimePtBr(log.triggeredAtMillis)
+                    }
                     Text(
-                        text = formatDateTimePtBr(log.triggeredAtMillis),
+                        text = formattedDate,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

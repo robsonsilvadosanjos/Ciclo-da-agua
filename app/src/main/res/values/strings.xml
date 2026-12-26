@@ -40,7 +40,7 @@
     <string name="widget_btn_evening_done">✓ Desligar %1$s</string>
 
     <!-- Home Screen -->
-    <string name="home_greeting">Seu ciclo diário</string>
+    <string name="home_greeting">Ciclo diário</string>
     <string name="home_next_reminder_label">PRÓXIMO</string>
     <string name="home_all_paused_title">Lembretes pausados</string>
     <string name="home_all_paused_subtitle">Ative o horário da manhã ou da tarde para retomar o ciclo automático.</string>
@@ -235,6 +235,7 @@
     <string name="updates_install_error">Não foi possível abrir o instalador do Android.</string>
 
     <!-- Social -->
+    <string name="settings_footer_developer" translatable="false">Dev. Robson Silva Dos Anjos</string>
     <string name="settings_social_x_title">X</string>
     <string name="settings_social_x_handle">&#64;robsonwaplog</string>
     <string name="settings_social_x_cd">Abrir perfil &#64;robsonwaplog no X</string>

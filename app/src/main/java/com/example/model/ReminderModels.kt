@@ -1,5 +1,6 @@
 package com.example.model
 
+import androidx.compose.runtime.Immutable
 import java.util.Calendar
 
 val ALL_WEEKDAYS: Set<Int> = setOf(
@@ -56,6 +57,7 @@ enum class AppThemeStyle(val code: String) {
     }
 }
 
+@Immutable
 data class SlotConfig(
     val slot: ReminderSlot,
     val enabled: Boolean,
@@ -73,6 +75,7 @@ data class SlotConfig(
         get() = daysOfWeek.size >= ALL_WEEKDAYS.size
 }
 
+@Immutable
 data class ReminderPreferencesState(
     val morning: SlotConfig,
     val evening: SlotConfig,
@@ -94,6 +97,7 @@ data class ReminderPreferencesState(
         pausedUntilMillis > nowMillis
 }
 
+@Immutable
 data class SystemHealthState(
     val notificationsGranted: Boolean,
     val exactAlarmsGranted: Boolean,
@@ -101,6 +105,7 @@ data class SystemHealthState(
     val watchdogEnqueued: Boolean,
 )
 
+@Immutable
 data class NextReminderInfo(
     val slot: ReminderSlot,
     val triggerAtMillis: Long,
@@ -109,6 +114,7 @@ data class NextReminderInfo(
     val usingVariantB: Boolean,
 )
 
+@Immutable
 data class DayCycleSummary(
     val dateKey: String,
     val shortDayLabel: String,

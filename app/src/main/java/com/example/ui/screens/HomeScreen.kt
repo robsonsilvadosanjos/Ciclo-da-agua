@@ -450,20 +450,6 @@ private fun NextReminderHeroCard(
     val bannerCd = stringResource(
         if (isMorning) R.string.cd_banner_morning else R.string.cd_banner_evening,
     )
-    val scrimColors = if (isMorning) {
-        listOf(
-            Color(0xFF3E1905).copy(alpha = 0.80f),
-            Color(0xFF7D340C).copy(alpha = 0.45f),
-            Color(0xFF3E1905).copy(alpha = 0.15f),
-        )
-    } else {
-        listOf(
-            Color(0xFF0D1730).copy(alpha = 0.84f),
-            Color(0xFF1E3058).copy(alpha = 0.50f),
-            Color(0xFF0D1730).copy(alpha = 0.18f),
-        )
-    }
-
     val heroShape = RoundedCornerShape(28.dp)
     val secondaryTint = MaterialTheme.colorScheme.secondary
     val heroRimBrush = remember(secondaryTint) {
@@ -476,7 +462,7 @@ private fun NextReminderHeroCard(
             ),
         )
     }
-    val scrimBrush = remember(isMorning) { Brush.verticalGradient(scrimColors) }
+    val scrimBrush = if (isMorning) HeroMorningScrimBrush else HeroEveningScrimBrush
 
     Card(
         shape = heroShape,
@@ -571,13 +557,24 @@ private fun NextReminderHeroCard(
                 }
 
                 if (nextReminder != null) {
-                    val dayText = if (nextReminder.isToday) {
-                        stringResource(R.string.home_today_label)
-                    } else {
-                        val tomorrow = formatDateIsTomorrow(nextReminder.triggerAtMillis, nowMillis)
-                        if (tomorrow) stringResource(R.string.home_tomorrow_label) else formatDayMonthPtBr(nextReminder.triggerAtMillis)
+                    val nowMinute = nowMillis / 60_000L
+                    val isTomorrow = remember(nextReminder.triggerAtMillis, nowMinute, nextReminder.isToday) {
+                        !nextReminder.isToday && formatDateIsTomorrow(nextReminder.triggerAtMillis, nowMillis)
                     }
-                    val countdown = formatCountdown(nextReminder.triggerAtMillis, nowMillis)
+                    val formattedTargetDate = remember(nextReminder.triggerAtMillis) {
+                        formatDayMonthPtBr(nextReminder.triggerAtMillis)
+                    }
+                    val dayText = when {
+                        nextReminder.isToday -> stringResource(R.string.home_today_label)
+                        isTomorrow -> stringResource(R.string.home_tomorrow_label)
+                        else -> formattedTargetDate
+                    }
+                    val countdown = remember(nextReminder.triggerAtMillis, nowMinute) {
+                        formatCountdown(nextReminder.triggerAtMillis, nowMillis)
+                    }
+                    val formattedClock = remember(nextReminder.triggerAtMillis) {
+                        formatClockTime(nextReminder.triggerAtMillis)
+                    }
                     val countdownBadgeText = if (countdown == "agora") {
                         stringResource(R.string.home_countdown_now_format, dayText)
                     } else {
@@ -589,7 +586,7 @@ private fun NextReminderHeroCard(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = formatClockTime(nextReminder.triggerAtMillis),
+                                text = formattedClock,
                                 style = MaterialTheme.typography.displayLarge.copy(
                                     fontSize = 52.sp,
                                     lineHeight = 54.sp,
@@ -599,15 +596,7 @@ private fun NextReminderHeroCard(
                             Surface(
                                 shape = RoundedCornerShape(50.dp),
                                 color = Color.White.copy(alpha = 0.24f),
-                                border = BorderStroke(
-                                    0.9.dp,
-                                    Brush.linearGradient(
-                                        colors = listOf(
-                                            Color.White.copy(alpha = 0.85f),
-                                            Color.White.copy(alpha = 0.26f),
-                                        ),
-                                    ),
-                                ),
+                                border = HeroCountdownPillBorder,
                                 modifier = Modifier.padding(bottom = 8.dp),
                             ) {
                                 Text(
@@ -697,8 +686,10 @@ private fun ScheduleSlotCard(
     val cycleNote = if (config.isEveryDay) {
         baseCycleNote
     } else {
-        val daysSummary = config.daysOfWeek.sorted()
-            .joinToString("·") { ReminderPreferences.shortWeekdayLabel(it) }
+        val daysSummary = remember(config.daysOfWeek) {
+            config.daysOfWeek.sorted()
+                .joinToString("·") { ReminderPreferences.shortWeekdayLabel(it) }
+        }
         "$daysSummary • $baseCycleNote"
     }
 
@@ -902,3 +893,29 @@ private fun ActionBanner(
         }
     }
 }
+
+private val HeroMorningScrimBrush = Brush.verticalGradient(
+    listOf(
+        Color(0xFF3E1905).copy(alpha = 0.80f),
+        Color(0xFF7D340C).copy(alpha = 0.45f),
+        Color(0xFF3E1905).copy(alpha = 0.15f),
+    ),
+)
+
+private val HeroEveningScrimBrush = Brush.verticalGradient(
+    listOf(
+        Color(0xFF0D1730).copy(alpha = 0.84f),
+        Color(0xFF1E3058).copy(alpha = 0.50f),
+        Color(0xFF0D1730).copy(alpha = 0.18f),
+    ),
+)
+
+private val HeroCountdownPillBorder = BorderStroke(
+    0.9.dp,
+    Brush.linearGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.85f),
+            Color.White.copy(alpha = 0.26f),
+        ),
+    ),
+)

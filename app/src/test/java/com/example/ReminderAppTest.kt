@@ -419,11 +419,22 @@ class ReminderAppTest {
         assertEquals("16:37", parts.hourMinute)
         assertEquals("45", parts.seconds)
         assertEquals("16:37:45", parts.fullTime)
+        assertEquals("PM", parts.period)
+
+        val morningUtc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            set(2026, Calendar.DECEMBER, 25, 12, 15, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        // 12:15:00 UTC == 09:15:00 em Andaraí - BA (UTC-03:00)
+        val morningParts = com.example.ui.components.formatAndaraiClockParts(morningUtc.timeInMillis)
+        assertEquals("09:15", morningParts.hourMinute)
+        assertEquals("AM", morningParts.period)
 
         val nextSecondMillis = utcCal.timeInMillis + 1_000L
         val nextParts = com.example.ui.components.formatAndaraiClockParts(nextSecondMillis)
         assertEquals("16:37", nextParts.hourMinute)
         assertEquals("46", nextParts.seconds)
+        assertEquals("PM", nextParts.period)
     }
 
     @Test

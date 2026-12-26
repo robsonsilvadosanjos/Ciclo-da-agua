@@ -51,15 +51,15 @@ class CycleAppWidgetProvider : AppWidgetProvider() {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val dao = ReminderDatabase.getInstance(appContext).reminderLogDao()
-                    dao.getAllOnce()
-                        .filter {
-                            it.slotId == slot.id &&
-                                it.source != ReminderSource.TEST.code &&
-                                ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == todayKey
-                        }
-                        .forEach { entry ->
-                            dao.updateCompleted(entry.id, newCompleted)
-                        }
+                    val (dayStart, dayEnd) = ReminderPreferences.dayBoundsFor(now)
+                    dao.getBySlotInRange(
+                        slotId = slot.id,
+                        excludedSource = ReminderSource.TEST.code,
+                        startMillis = dayStart,
+                        endMillis = dayEnd,
+                    ).forEach { entry ->
+                        dao.updateCompleted(entry.id, newCompleted)
+                    }
                 } catch (_: Exception) {
                     // Best-effort sync with history DB.
                 } finally {

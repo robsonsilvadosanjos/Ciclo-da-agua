@@ -36,29 +36,31 @@ class ReminderPreferences(private val context: Context) {
         )
     }
 
+    private val defaultMorningTitle by lazy(LazyThreadSafetyMode.NONE) {
+        context.getString(R.string.notification_default_title_morning)
+    }
+    private val defaultEveningTitle by lazy(LazyThreadSafetyMode.NONE) {
+        context.getString(R.string.notification_default_title_evening)
+    }
+    private val defaultMorningMsgA by lazy(LazyThreadSafetyMode.NONE) {
+        context.getString(R.string.notification_default_message_morning_a)
+    }
+    private val defaultEveningMsgA by lazy(LazyThreadSafetyMode.NONE) {
+        context.getString(R.string.notification_default_message_evening_a)
+    }
+    private val defaultMorningMsgB by lazy(LazyThreadSafetyMode.NONE) {
+        context.getString(R.string.notification_default_message_morning_b)
+    }
+    private val defaultEveningMsgB by lazy(LazyThreadSafetyMode.NONE) {
+        context.getString(R.string.notification_default_message_evening_b)
+    }
+
     private fun loadSlot(slot: ReminderSlot): SlotConfig {
         val prefix = slot.id
-        val defaultTitle = context.getString(
-            if (slot == ReminderSlot.MORNING) {
-                R.string.notification_default_title_morning
-            } else {
-                R.string.notification_default_title_evening
-            },
-        )
-        val defaultMsgA = context.getString(
-            if (slot == ReminderSlot.MORNING) {
-                R.string.notification_default_message_morning_a
-            } else {
-                R.string.notification_default_message_evening_a
-            },
-        )
-        val defaultMsgB = context.getString(
-            if (slot == ReminderSlot.MORNING) {
-                R.string.notification_default_message_morning_b
-            } else {
-                R.string.notification_default_message_evening_b
-            },
-        )
+        val isMorning = slot == ReminderSlot.MORNING
+        val defaultTitle = if (isMorning) defaultMorningTitle else defaultEveningTitle
+        val defaultMsgA = if (isMorning) defaultMorningMsgA else defaultEveningMsgA
+        val defaultMsgB = if (isMorning) defaultMorningMsgB else defaultEveningMsgB
         val storedTitle = prefs.getString("${prefix}_title", defaultTitle).orEmpty()
         val storedMsgA = prefs.getString("${prefix}_msg_a", defaultMsgA).orEmpty()
         val storedMsgB = prefs.getString("${prefix}_msg_b", defaultMsgB).orEmpty()
@@ -291,15 +293,14 @@ class ReminderPreferences(private val context: Context) {
 
         for (offset in 0..365) {
             val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-            val dateKey = dateKeyFor(cal.timeInMillis)
+            val dateKey = dateKeyFromCalendar(cal)
             val morningReq = state.morning.enabled && dayOfWeek in state.morning.daysOfWeek
             val eveningReq = state.evening.enabled && dayOfWeek in state.evening.daysOfWeek
 
             if (morningReq || eveningReq) {
                 val morningDone = !morningReq || "$dateKey:${ReminderSlot.MORNING.id}" in completedKeys
                 val eveningDone = !eveningReq || "$dateKey:${ReminderSlot.EVENING.id}" in completedKeys
-                val allRequiredDone = morningDone && eveningDone
-                if (allRequiredDone) {
+                if (morningDone && eveningDone) {
                     streak++
                 } else if (offset > 0) {
                     break
@@ -316,13 +317,13 @@ class ReminderPreferences(private val context: Context) {
         completedKeys: Set<String> = getCompletedDayKeys(),
     ): List<DayCycleSummary> {
         val result = ArrayList<DayCycleSummary>(7)
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_YEAR, -6)
+        }
         for (daysAgo in 6 downTo 0) {
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = nowMillis
-                add(Calendar.DAY_OF_YEAR, -daysAgo)
-            }
             val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-            val dateKey = dateKeyFor(cal.timeInMillis)
+            val dateKey = dateKeyFromCalendar(cal)
             result.add(
                 DayCycleSummary(
                     dateKey = dateKey,
@@ -334,6 +335,9 @@ class ReminderPreferences(private val context: Context) {
                     eveningCompleted = "$dateKey:${ReminderSlot.EVENING.id}" in completedKeys,
                 ),
             )
+            if (daysAgo > 0) {
+                cal.add(Calendar.DAY_OF_YEAR, 1)
+            }
         }
         return result
     }
@@ -370,6 +374,34 @@ class ReminderPreferences(private val context: Context) {
 
         fun dateKeyFor(timeMillis: Long): String {
             return DATE_KEY_FORMATTER.get()!!.format(Date(timeMillis))
+        }
+
+        fun dayBoundsFor(timeMillis: Long): Pair<Long, Long> {
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = timeMillis
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val start = cal.timeInMillis
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+            return start to (cal.timeInMillis - 1L)
+        }
+
+        private fun dateKeyFromCalendar(cal: Calendar): String {
+            val year = cal.get(Calendar.YEAR)
+            val month = cal.get(Calendar.MONTH) + 1
+            val day = cal.get(Calendar.DAY_OF_MONTH)
+            return buildString(10) {
+                append(year)
+                append('-')
+                if (month < 10) append('0')
+                append(month)
+                append('-')
+                if (day < 10) append('0')
+                append(day)
+            }
         }
 
         fun slotCompletionKey(slot: ReminderSlot, timeMillis: Long): String {

@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.AppUpdateChecker
@@ -23,17 +24,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 
+@Immutable
 data class ReminderUiState(
     val preferences: ReminderPreferencesState,
     val health: SystemHealthState,
@@ -135,21 +138,29 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             currentStreakDays = prefs.calculateCurrentStreak(prefState, extra.now, extra.completedDayKeys),
             last7Days = prefs.buildLast7DaysSummary(prefState, extra.now, extra.completedDayKeys),
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = buildInitialState(),
-    )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = buildInitialState(),
+        )
 
     init {
         refreshSystemHealth()
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             while (true) {
                 delay(15_000L)
                 if (nowFlow.subscriptionCount.value > 0) {
-                    nowFlow.value = System.currentTimeMillis()
-                    preferencesFlow.value = prefs.load()
-                    completedDaysFlow.value = prefs.getCompletedDayKeys()
+                    val now = System.currentTimeMillis()
+                    val previousMinute = nowFlow.value / 60_000L
+                    val currentMinute = now / 60_000L
+                    val loadedPrefs = prefs.load()
+                    val completed = prefs.getCompletedDayKeys()
+                    preferencesFlow.value = loadedPrefs
+                    completedDaysFlow.value = completed
+                    if (currentMinute != previousMinute) {
+                        nowFlow.value = now
+                    }
                 }
             }
         }
@@ -222,41 +233,44 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleSlot(slot: ReminderSlot, enabled: Boolean) {
-        prefs.setSlotEnabled(slot, enabled)
-        val updated = prefs.load()
-        preferencesFlow.value = updated
-        if (enabled) {
-            ReminderScheduler.scheduleSlotAlarm(
-                context = appContext,
-                config = updated.configFor(slot),
-                alternatingEnabled = updated.alternatingEnabled,
-                notBeforeMillis = updated.pausedUntilMillis,
-            )
-        } else {
-            ReminderScheduler.cancelSlotAlarm(appContext, slot)
-            ReminderScheduler.cancelSnoozeReminder(appContext, slot)
-            ReminderScheduler.cancelFollowUpReminder(appContext, slot)
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.setSlotEnabled(slot, enabled)
+            val updated = prefs.load()
+            preferencesFlow.value = updated
+            if (enabled) {
+                ReminderScheduler.scheduleSlotAlarm(
+                    context = appContext,
+                    config = updated.configFor(slot),
+                    alternatingEnabled = updated.alternatingEnabled,
+                    notBeforeMillis = updated.pausedUntilMillis,
+                )
+            } else {
+                ReminderScheduler.cancelSlotAlarm(appContext, slot)
+                ReminderScheduler.cancelSnoozeReminder(appContext, slot)
+                ReminderScheduler.cancelFollowUpReminder(appContext, slot)
+            }
+            nowFlow.value = System.currentTimeMillis()
+            CycleAppWidgetProvider.requestUpdate(appContext)
+            healthFlow.value = ReminderScheduler.inspectSystemHealth(appContext)
         }
-        nowFlow.value = System.currentTimeMillis()
-        CycleAppWidgetProvider.requestUpdate(appContext)
-        refreshSystemHealth()
     }
 
     fun toggleTodaySlotCompleted(slot: ReminderSlot) {
         viewModelScope.launch(Dispatchers.IO) {
             val now = System.currentTimeMillis()
-            val todayKey = ReminderPreferences.dateKeyFor(now)
+            val (dayStart, dayEnd) = ReminderPreferences.dayBoundsFor(now)
             val newCompleted = !prefs.isSlotCompletedForDate(slot, now)
             prefs.setSlotCompletedForDate(slot, newCompleted, now)
             if (newCompleted) {
                 ReminderScheduler.cancelFollowUpReminder(appContext, slot)
                 ReminderScheduler.cancelSnoozeReminder(appContext, slot)
             }
-            val matchingLogs = dao.getAllOnce().filter {
-                it.slotId == slot.id &&
-                    it.source != ReminderSource.TEST.code &&
-                    ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == todayKey
-            }
+            val matchingLogs = dao.getBySlotInRange(
+                slotId = slot.id,
+                excludedSource = ReminderSource.TEST.code,
+                startMillis = dayStart,
+                endMillis = dayEnd,
+            )
             matchingLogs.forEach { entry ->
                 dao.updateCompleted(entry.id, newCompleted)
             }
@@ -266,49 +280,59 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun pauseForDays(days: Int) {
-        val untilMillis = Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_YEAR, days.coerceAtLeast(1))
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        prefs.setPausedUntil(untilMillis)
-        ReminderSlot.entries.forEach { slot ->
-            ReminderScheduler.cancelSnoozeReminder(appContext, slot)
-            ReminderScheduler.cancelFollowUpReminder(appContext, slot)
+        viewModelScope.launch(Dispatchers.IO) {
+            val untilMillis = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, days.coerceAtLeast(1))
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            prefs.setPausedUntil(untilMillis)
+            ReminderSlot.entries.forEach { slot ->
+                ReminderScheduler.cancelSnoozeReminder(appContext, slot)
+                ReminderScheduler.cancelFollowUpReminder(appContext, slot)
+            }
+            ReminderScheduler.scheduleAllEnabled(appContext)
+            preferencesFlow.value = prefs.load()
+            nowFlow.value = System.currentTimeMillis()
+            CycleAppWidgetProvider.requestUpdate(appContext)
         }
-        ReminderScheduler.scheduleAllEnabled(appContext)
-        preferencesFlow.value = prefs.load()
-        nowFlow.value = System.currentTimeMillis()
-        CycleAppWidgetProvider.requestUpdate(appContext)
     }
 
     fun resumeFromPause() {
-        prefs.setPausedUntil(0L)
-        ReminderScheduler.scheduleAllEnabled(appContext)
-        preferencesFlow.value = prefs.load()
-        nowFlow.value = System.currentTimeMillis()
-        CycleAppWidgetProvider.requestUpdate(appContext)
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.setPausedUntil(0L)
+            ReminderScheduler.scheduleAllEnabled(appContext)
+            preferencesFlow.value = prefs.load()
+            nowFlow.value = System.currentTimeMillis()
+            CycleAppWidgetProvider.requestUpdate(appContext)
+        }
     }
 
     fun toggleFollowUp(enabled: Boolean) {
-        prefs.setFollowUpConfig(enabled = enabled)
-        preferencesFlow.value = prefs.load()
-        if (!enabled) {
-            ReminderSlot.entries.forEach { ReminderScheduler.cancelFollowUpReminder(appContext, it) }
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.setFollowUpConfig(enabled = enabled)
+            preferencesFlow.value = prefs.load()
+            if (!enabled) {
+                ReminderSlot.entries.forEach { ReminderScheduler.cancelFollowUpReminder(appContext, it) }
+            }
         }
     }
 
     fun setFollowUpDelayMinutes(minutes: Int) {
-        val current = preferencesFlow.value
-        prefs.setFollowUpConfig(enabled = current.followUpEnabled, delayMinutes = minutes)
-        preferencesFlow.value = prefs.load()
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = preferencesFlow.value
+            prefs.setFollowUpConfig(enabled = current.followUpEnabled, delayMinutes = minutes)
+            preferencesFlow.value = prefs.load()
+        }
     }
 
     fun setThemeStyle(style: AppThemeStyle) {
-        prefs.setThemeStyle(style)
-        preferencesFlow.value = prefs.load()
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.setThemeStyle(style)
+            preferencesFlow.value = prefs.load()
+        }
     }
 
     fun openEditSlot(slot: ReminderSlot) {
@@ -328,35 +352,40 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         messageB: String,
         daysOfWeek: Set<Int>,
     ) {
-        prefs.updateSlotConfig(slot, hour, minute, title, messageA, messageB, daysOfWeek)
-        val updated = prefs.load()
-        preferencesFlow.value = updated
-        if (updated.configFor(slot).enabled) {
-            ReminderScheduler.scheduleSlotAlarm(
-                context = appContext,
-                config = updated.configFor(slot),
-                alternatingEnabled = updated.alternatingEnabled,
-                notBeforeMillis = updated.pausedUntilMillis,
-            )
-        }
         editingSlotFlow.value = null
-        nowFlow.value = System.currentTimeMillis()
-        CycleAppWidgetProvider.requestUpdate(appContext)
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.updateSlotConfig(slot, hour, minute, title, messageA, messageB, daysOfWeek)
+            val updated = prefs.load()
+            preferencesFlow.value = updated
+            if (updated.configFor(slot).enabled) {
+                ReminderScheduler.scheduleSlotAlarm(
+                    context = appContext,
+                    config = updated.configFor(slot),
+                    alternatingEnabled = updated.alternatingEnabled,
+                    notBeforeMillis = updated.pausedUntilMillis,
+                )
+            }
+            nowFlow.value = System.currentTimeMillis()
+            CycleAppWidgetProvider.requestUpdate(appContext)
+        }
     }
 
     fun toggleAlternating(enabled: Boolean) {
-        prefs.setAlternatingEnabled(enabled)
-        val updated = prefs.load()
-        preferencesFlow.value = updated
-        ReminderScheduler.scheduleAllEnabled(appContext)
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.setAlternatingEnabled(enabled)
+            preferencesFlow.value = prefs.load()
+            ReminderScheduler.scheduleAllEnabled(appContext)
+        }
     }
 
     fun rescheduleAll() {
-        ReminderScheduler.scheduleAllEnabled(appContext)
-        preferencesFlow.value = prefs.load()
-        nowFlow.value = System.currentTimeMillis()
-        CycleAppWidgetProvider.requestUpdate(appContext)
-        refreshSystemHealth()
+        viewModelScope.launch(Dispatchers.IO) {
+            ReminderScheduler.scheduleAllEnabled(appContext)
+            preferencesFlow.value = prefs.load()
+            nowFlow.value = System.currentTimeMillis()
+            CycleAppWidgetProvider.requestUpdate(appContext)
+            healthFlow.value = ReminderScheduler.inspectSystemHealth(appContext)
+        }
     }
 
     fun runWatchdogNow() {
@@ -378,17 +407,17 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     fun toggleLogCompleted(id: Long, completed: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             dao.updateCompleted(id, completed)
-            val allLogs = dao.getAllOnce()
-            val entry = allLogs.firstOrNull { it.id == id }
+            val entry = dao.getById(id)
             if (entry != null && entry.source != ReminderSource.TEST.code) {
                 val slot = ReminderSlot.fromId(entry.slotId)
-                val entryDateKey = ReminderPreferences.dateKeyFor(entry.triggeredAtMillis)
-                val anyCompletedOnDate = allLogs.any {
-                    it.slotId == entry.slotId &&
-                        it.source != ReminderSource.TEST.code &&
-                        ReminderPreferences.dateKeyFor(it.triggeredAtMillis) == entryDateKey &&
-                        it.completed
-                }
+                val (dayStart, dayEnd) = ReminderPreferences.dayBoundsFor(entry.triggeredAtMillis)
+                val sameDayLogs = dao.getBySlotInRange(
+                    slotId = entry.slotId,
+                    excludedSource = ReminderSource.TEST.code,
+                    startMillis = dayStart,
+                    endMillis = dayEnd,
+                )
+                val anyCompletedOnDate = sameDayLogs.any { it.completed }
                 prefs.setSlotCompletedForDate(slot, anyCompletedOnDate, entry.triggeredAtMillis)
                 if (anyCompletedOnDate) {
                     ReminderScheduler.cancelFollowUpReminder(appContext, slot)
@@ -414,13 +443,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun resetDefaults() {
-        prefs.resetDefaults()
-        val updated = prefs.load()
-        preferencesFlow.value = updated
-        ReminderScheduler.scheduleAllEnabled(appContext)
-        nowFlow.value = System.currentTimeMillis()
-        CycleAppWidgetProvider.requestUpdate(appContext)
-        refreshSystemHealth()
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.resetDefaults()
+            preferencesFlow.value = prefs.load()
+            ReminderScheduler.scheduleAllEnabled(appContext)
+            nowFlow.value = System.currentTimeMillis()
+            CycleAppWidgetProvider.requestUpdate(appContext)
+            healthFlow.value = ReminderScheduler.inspectSystemHealth(appContext)
+        }
     }
 
     fun checkForAppUpdatesIfDue() {
