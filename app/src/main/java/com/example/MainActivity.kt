@@ -78,6 +78,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.ReminderSlot
 import com.example.ui.ReminderViewModel
@@ -88,6 +89,7 @@ import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.MyApplicationTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -120,8 +122,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        ReminderNotificationHelper.ensureChannel(this)
-        ReminderScheduler.scheduleAllEnabled(this)
+        val appContext = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            ReminderNotificationHelper.ensureChannel(appContext)
+            ReminderScheduler.scheduleAllEnabled(appContext)
+        }
 
         setContent {
             val viewModel: ReminderViewModel = viewModel()
@@ -289,6 +294,7 @@ private fun RitmoApp(
     val exportCsvChooserTitle = stringResource(R.string.history_export_chooser_title)
     val missingApkSnackbar = stringResource(R.string.updates_ready_missing_apk)
     val installErrorSnackbar = stringResource(R.string.updates_install_error)
+    val socialXUrl = stringResource(R.string.settings_social_x_url)
 
     val showSnackbar: (String) -> Unit = { message ->
         coroutineScope.launch {
@@ -533,6 +539,7 @@ private fun RitmoApp(
                                 showSnackbar(resetSnackbarMsg)
                             },
                             onCheckForUpdates = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
+                            onOpenSocialX = { openExternalUrl(socialXUrl) },
                         )
                     }
                     }

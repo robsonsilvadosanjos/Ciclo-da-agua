@@ -71,27 +71,35 @@ class ReminderReceiver : BroadcastReceiver() {
         val logId = intent.getLongExtra(EXTRA_LOG_ID, -1L)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
         val slot = ReminderSlot.fromId(intent.getStringExtra(EXTRA_SLOT_ID))
+        val isTest = intent.getBooleanExtra(EXTRA_IS_TEST, false)
+        val triggeredAtMillis = intent.getLongExtra(EXTRA_TRIGGERED_AT_MILLIS, 0L)
+            .takeIf { it > 0L } ?: System.currentTimeMillis()
 
         if (logId > 0L) {
             ReminderDatabase.getInstance(context).reminderLogDao().updateCompleted(logId, true)
         }
-        ReminderPreferences(context).setSlotCompletedForDate(slot, true)
-        ReminderScheduler.cancelFollowUpReminder(context, slot)
-        ReminderScheduler.cancelSnoozeReminder(context, slot)
+        if (!isTest) {
+            ReminderPreferences(context).setSlotCompletedForDate(slot, true, triggeredAtMillis)
+            ReminderScheduler.cancelFollowUpReminder(context, slot)
+            ReminderScheduler.cancelSnoozeReminder(context, slot)
+            CycleAppWidgetProvider.requestUpdate(context)
+        }
         if (notificationId != -1) {
             NotificationManagerCompat.from(context).cancel(notificationId)
         }
-        CycleAppWidgetProvider.requestUpdate(context)
     }
 
     private fun handleSnooze(context: Context, intent: Intent) {
         val slot = ReminderSlot.fromId(intent.getStringExtra(EXTRA_SLOT_ID))
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
+        val isTest = intent.getBooleanExtra(EXTRA_IS_TEST, false)
         if (notificationId != -1) {
             NotificationManagerCompat.from(context).cancel(notificationId)
         }
-        ReminderScheduler.cancelFollowUpReminder(context, slot)
-        ReminderScheduler.scheduleSnoozeReminder(context, slot)
+        if (!isTest) {
+            ReminderScheduler.cancelFollowUpReminder(context, slot)
+            ReminderScheduler.scheduleSnoozeReminder(context, slot)
+        }
     }
 
     private suspend fun handleFireReminder(
@@ -175,6 +183,8 @@ class ReminderReceiver : BroadcastReceiver() {
             slot = slot,
             title = title,
             message = message,
+            isTest = source == ReminderSource.TEST,
+            triggeredAtMillis = now,
         )
 
         if (
@@ -217,5 +227,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_MESSAGE = "MESSAGE"
         const val EXTRA_LOG_ID = "LOG_ID"
         const val EXTRA_NOTIFICATION_ID = "NOTIFICATION_ID"
+        const val EXTRA_IS_TEST = "IS_TEST"
+        const val EXTRA_TRIGGERED_AT_MILLIS = "TRIGGERED_AT_MILLIS"
     }
 }

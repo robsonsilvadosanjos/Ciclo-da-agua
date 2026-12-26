@@ -59,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -238,6 +239,7 @@ fun HomeScreen(
                     config = state.preferences.morning,
                     previewMessage = morningPreview.first,
                     usingVariantB = morningPreview.second,
+                    previewIsToday = state.morningPreviewIsToday,
                     alternatingEnabled = state.preferences.alternatingEnabled,
                     onToggle = { onToggleSlot(ReminderSlot.MORNING, it) },
                     onEdit = { onEditSlot(ReminderSlot.MORNING) },
@@ -249,6 +251,7 @@ fun HomeScreen(
                     config = state.preferences.evening,
                     previewMessage = eveningPreview.first,
                     usingVariantB = eveningPreview.second,
+                    previewIsToday = state.eveningPreviewIsToday,
                     alternatingEnabled = state.preferences.alternatingEnabled,
                     onToggle = { onToggleSlot(ReminderSlot.EVENING, it) },
                     onEdit = { onEditSlot(ReminderSlot.EVENING) },
@@ -271,10 +274,10 @@ private fun TodayCycleSummaryCard(
     streakDays: Int,
     onToggleTodayCompleted: (ReminderSlot) -> Unit,
 ) {
-    val streakLabel = when {
-        streakDays >= 2 -> stringResource(R.string.home_streak_format, streakDays)
-        streakDays == 1 -> stringResource(R.string.home_streak_one)
-        else -> stringResource(R.string.home_streak_zero)
+    val streakLabel = if (streakDays > 0) {
+        pluralStringResource(R.plurals.streak_days_plural, streakDays, streakDays)
+    } else {
+        stringResource(R.string.home_streak_zero)
     }
 
     LiquidGlassSurface(
@@ -383,7 +386,7 @@ private fun TodayQuickActionTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -408,12 +411,15 @@ private fun TodayQuickActionTile(
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 18.sp,
+                    ),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -657,6 +663,7 @@ private fun ScheduleSlotCard(
     config: SlotConfig,
     previewMessage: String,
     usingVariantB: Boolean,
+    previewIsToday: Boolean,
     alternatingEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
@@ -682,8 +689,10 @@ private fun ScheduleSlotCard(
     )
     val baseCycleNote = when {
         !alternatingEnabled -> stringResource(R.string.home_cycle_note_fixed)
-        usingVariantB -> stringResource(R.string.home_cycle_note_b)
-        else -> stringResource(R.string.home_cycle_note_morning)
+        usingVariantB && previewIsToday -> stringResource(R.string.home_cycle_note_b)
+        usingVariantB -> stringResource(R.string.home_cycle_note_b_tomorrow)
+        previewIsToday -> stringResource(R.string.home_cycle_note_morning)
+        else -> stringResource(R.string.home_cycle_note_a_tomorrow)
     }
     val cycleNote = if (config.isEveryDay) {
         baseCycleNote

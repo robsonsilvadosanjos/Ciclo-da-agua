@@ -55,9 +55,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
@@ -90,6 +94,7 @@ fun SettingsScreen(
     onRunWatchdogNow: () -> Unit,
     onResetDefaults: () -> Unit,
     onCheckForUpdates: () -> Unit,
+    onOpenSocialX: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val health = state.health
@@ -618,41 +623,87 @@ fun SettingsScreen(
             }
 
             item(key = "app_version_footer_card") {
+                val socialXCd = stringResource(R.string.settings_social_x_cd)
                 LiquidGlassSurface(
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("app_version_footer_card"),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        LiquidGlassIconBadge(
-                            icon = Icons.Rounded.WaterDrop,
-                            tint = MaterialTheme.colorScheme.primaryContainer,
-                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            LiquidGlassIconBadge(
+                                icon = Icons.Rounded.WaterDrop,
+                                tint = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                size = 40.dp,
+                                iconSize = 20.dp,
+                            )
                             Text(
                                 text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f),
                             )
-                            Text(
-                                text = stringResource(
-                                    R.string.settings_footer_subtitle,
-                                    BuildConfig.VERSION_NAME,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        }
+
+                        RowDivider()
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onOpenSocialX)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .semantics { contentDescription = socialXCd }
+                                .testTag("settings_social_x_row"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            LiquidGlassSurface(
+                                shape = CircleShape,
+                                tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                fillAlpha = 0.72f,
+                                borderWidth = 0.85.dp,
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_social_x),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_social_x_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_social_x_handle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }

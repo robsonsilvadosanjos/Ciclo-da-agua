@@ -43,6 +43,8 @@ data class ReminderUiState(
     val nextReminder: NextReminderInfo?,
     val morningPreview: Pair<String, Boolean>,
     val eveningPreview: Pair<String, Boolean>,
+    val morningPreviewIsToday: Boolean = true,
+    val eveningPreviewIsToday: Boolean = true,
     val editingSlot: SlotConfig? = null,
     val updateState: UpdateCheckState = UpdateCheckState.Idle,
     val showUpdateDialog: Boolean = false,
@@ -112,6 +114,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         val todayKey = ReminderPreferences.dateKeyFor(extra.now)
         val morningDone = "$todayKey:${ReminderSlot.MORNING.id}" in extra.completedDayKeys
         val eveningDone = "$todayKey:${ReminderSlot.EVENING.id}" in extra.completedDayKeys
+        val morningPreviewInfo = computePreview(prefState, ReminderSlot.MORNING, extra.now)
+        val eveningPreviewInfo = computePreview(prefState, ReminderSlot.EVENING, extra.now)
         ReminderUiState(
             preferences = prefState,
             health = healthState,
@@ -119,8 +123,10 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             filter = filter,
             nowMillis = extra.now,
             nextReminder = ReminderScheduler.findNextReminder(appContext, prefState, extra.now),
-            morningPreview = computePreview(prefState, ReminderSlot.MORNING, extra.now),
-            eveningPreview = computePreview(prefState, ReminderSlot.EVENING, extra.now),
+            morningPreview = morningPreviewInfo.message to morningPreviewInfo.usingVariantB,
+            eveningPreview = eveningPreviewInfo.message to eveningPreviewInfo.usingVariantB,
+            morningPreviewIsToday = morningPreviewInfo.isToday,
+            eveningPreviewIsToday = eveningPreviewInfo.isToday,
             editingSlot = extra.editing,
             updateState = extra.updateState,
             showUpdateDialog = extra.showUpdateDialog,
@@ -154,6 +160,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         val now = nowFlow.value
         val completedKeys = completedDaysFlow.value
         val todayKey = ReminderPreferences.dateKeyFor(now)
+        val morningPreviewInfo = computePreview(prefState, ReminderSlot.MORNING, now)
+        val eveningPreviewInfo = computePreview(prefState, ReminderSlot.EVENING, now)
         return ReminderUiState(
             preferences = prefState,
             health = healthFlow.value,
@@ -161,8 +169,10 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             filter = HistoryFilter.ALL,
             nowMillis = now,
             nextReminder = ReminderScheduler.findNextReminder(appContext, prefState, now),
-            morningPreview = computePreview(prefState, ReminderSlot.MORNING, now),
-            eveningPreview = computePreview(prefState, ReminderSlot.EVENING, now),
+            morningPreview = morningPreviewInfo.message to morningPreviewInfo.usingVariantB,
+            eveningPreview = eveningPreviewInfo.message to eveningPreviewInfo.usingVariantB,
+            morningPreviewIsToday = morningPreviewInfo.isToday,
+            eveningPreviewIsToday = eveningPreviewInfo.isToday,
             morningCompletedToday = "$todayKey:${ReminderSlot.MORNING.id}" in completedKeys,
             eveningCompletedToday = "$todayKey:${ReminderSlot.EVENING.id}" in completedKeys,
             currentStreakDays = prefs.calculateCurrentStreak(prefState, now, completedKeys),
@@ -170,11 +180,17 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
+    private data class SlotPreview(
+        val message: String,
+        val usingVariantB: Boolean,
+        val isToday: Boolean,
+    )
+
     private fun computePreview(
         state: ReminderPreferencesState,
         slot: ReminderSlot,
         nowMillis: Long,
-    ): Pair<String, Boolean> {
+    ): SlotPreview {
         val config = state.configFor(slot)
         val nextTrigger = ReminderScheduler.calculateNextTriggerMillis(
             hour = config.hour,
@@ -183,7 +199,9 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             daysOfWeek = config.daysOfWeek,
             notBeforeMillis = state.pausedUntilMillis,
         )
-        return prefs.resolveMessage(config, state.alternatingEnabled, nextTrigger)
+        val (message, usingB) = prefs.resolveMessage(config, state.alternatingEnabled, nextTrigger)
+        val isToday = ReminderPreferences.dateKeyFor(nextTrigger) == ReminderPreferences.dateKeyFor(nowMillis)
+        return SlotPreview(message = message, usingVariantB = usingB, isToday = isToday)
     }
 
     fun refreshSystemHealth() {
@@ -436,18 +454,24 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             if (openDialogOnResult) showUpdateDialogFlow.value = true
             return
         }
-        if (current is UpdateCheckState.ReadyToInstall && File(current.apkPath).exists()) {
+        val cachedReady = (current as? UpdateCheckState.ReadyToInstall)
+            ?.takeIf { File(it.apkPath).exists() }
+        if (cachedReady != null) {
             refreshInstallPermission()
-            if (openDialogOnResult) showUpdateDialogFlow.value = true
-            return
-        }
-        if (current is UpdateCheckState.ReadyToInstall) {
+        } else if (current is UpdateCheckState.ReadyToInstall) {
             updateStateFlow.value = UpdateCheckState.Idle
         }
         viewModelScope.launch {
             updateStateFlow.value = UpdateCheckState.Checking
             val result = AppUpdateChecker.checkLatestRelease()
-            updateStateFlow.value = result
+            val finalState = when {
+                cachedReady != null && result is UpdateCheckState.UpdateAvailable && result.latestTag == cachedReady.latestTag ->
+                    cachedReady.copy(needsUnknownSourcePermission = !AppUpdateChecker.canInstallUnknownApps(appContext))
+                cachedReady != null && result is UpdateCheckState.Error ->
+                    cachedReady.copy(needsUnknownSourcePermission = !AppUpdateChecker.canInstallUnknownApps(appContext))
+                else -> result
+            }
+            updateStateFlow.value = finalState
             if (result is UpdateCheckState.UpdateAvailable) {
                 lastAvailableUpdate = result
                 prefs.recordAutoUpdateCheck(System.currentTimeMillis())

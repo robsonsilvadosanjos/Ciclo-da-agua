@@ -66,6 +66,8 @@ class ReminderWorker(
                         slot = slot,
                         title = config.title,
                         message = message,
+                        isTest = false,
+                        triggeredAtMillis = now,
                     )
                     if (state.followUpEnabled && !prefs.isSlotCompletedForDate(slot, now)) {
                         ReminderScheduler.scheduleFollowUpReminder(

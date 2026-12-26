@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_title_color">#F5EFEA</color>
+    <color name="widget_subtitle_color">#C4BAB0</color>
+    <color name="widget_streak_color">#95D5B2</color>
+    <color name="widget_btn_morning_text">#FFD8BF</color>
+    <color name="widget_btn_evening_text">#DCE6FF</color>
+    <color name="widget_btn_done_text">#C8F0DA</color>
+</resources>

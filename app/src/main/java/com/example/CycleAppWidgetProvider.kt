@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import com.example.data.ReminderDatabase
 import com.example.data.ReminderPreferences
 import com.example.model.ReminderSlot
@@ -108,10 +109,10 @@ class CycleAppWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_cycle_status)
 
-            val streakLabel = when {
-                streak >= 2 -> context.getString(R.string.widget_streak_plural, streak)
-                streak == 1 -> context.getString(R.string.widget_streak_one)
-                else -> context.getString(R.string.widget_streak_zero)
+            val streakLabel = if (streak > 0) {
+                context.resources.getQuantityString(R.plurals.streak_days_plural, streak, streak)
+            } else {
+                context.getString(R.string.widget_streak_zero)
             }
             views.setTextViewText(R.id.widget_streak, streakLabel)
 
@@ -151,7 +152,10 @@ class CycleAppWidgetProvider : AppWidgetProvider() {
             )
             views.setTextColor(
                 R.id.widget_btn_morning,
-                if (morningDone) 0xFF0B291B.toInt() else 0xFF3D1500.toInt(),
+                ContextCompat.getColor(
+                    context,
+                    if (morningDone) R.color.widget_btn_done_text else R.color.widget_btn_morning_text,
+                ),
             )
 
             views.setTextViewText(R.id.widget_btn_evening, eveningText)
@@ -162,7 +166,10 @@ class CycleAppWidgetProvider : AppWidgetProvider() {
             )
             views.setTextColor(
                 R.id.widget_btn_evening,
-                if (eveningDone) 0xFF0B291B.toInt() else 0xFF0F1F40.toInt(),
+                ContextCompat.getColor(
+                    context,
+                    if (eveningDone) R.color.widget_btn_done_text else R.color.widget_btn_evening_text,
+                ),
             )
 
             val openIntent = Intent(context, MainActivity::class.java).apply {

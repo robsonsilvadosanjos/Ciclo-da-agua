@@ -25,8 +25,10 @@
     <string name="notification_default_message_evening_b">É hora de desligar a água! Ciclo do dia concluído — hora de fechar a água agora.</string>
 
     <!-- Widget -->
-    <string name="widget_streak_plural">%1$d dias seguidos</string>
-    <string name="widget_streak_one">1 dia seguido</string>
+    <plurals name="streak_days_plural">
+        <item quantity="one">%1$d dia seguido</item>
+        <item quantity="other">%1$d dias seguidos</item>
+    </plurals>
     <string name="widget_streak_zero">Hoje</string>
     <string name="widget_paused_until">Em pausa até %1$s</string>
     <string name="widget_next_format">Próximo: %1$s %2$s • %3$s</string>
@@ -43,8 +45,6 @@
     <string name="home_all_paused_title">Lembretes pausados</string>
     <string name="home_all_paused_subtitle">Ative o horário da manhã ou da tarde para retomar o ciclo automático.</string>
     <string name="home_section_today">Resumo de hoje</string>
-    <string name="home_streak_format">%1$d dias seguidos</string>
-    <string name="home_streak_one">1 dia seguido</string>
     <string name="home_streak_zero">Comece hoje</string>
     <string name="home_today_morning_action">Ligar a água</string>
     <string name="home_today_evening_action">Desligar a água</string>
@@ -78,6 +78,8 @@
     <string name="home_countdown_now_format">%1$s • Agora</string>
     <string name="home_cycle_note_morning">Mensagem A hoje • Alterna amanhã</string>
     <string name="home_cycle_note_b">Mensagem B hoje • Alterna amanhã</string>
+    <string name="home_cycle_note_a_tomorrow">Mensagem A amanhã • Alterna todo dia</string>
+    <string name="home_cycle_note_b_tomorrow">Mensagem B amanhã • Alterna todo dia</string>
     <string name="home_cycle_note_fixed">Mensagem fixa diária</string>
 
     <!-- Edit Sheet -->
@@ -202,7 +204,6 @@
     <string name="settings_section_updates">Atualizações do app</string>
     <string name="updates_check_title">Verificar atualizações</string>
     <string name="updates_current_version_format">Versão instalada: v%1$s</string>
-    <string name="settings_footer_subtitle">Lembretes diários • v%1$s</string>
     <string name="updates_apk_size_format">Pacote Android (APK): %1$s</string>
     <string name="updates_status_check">Verificar</string>
     <string name="updates_status_checking">Verificando…</string>
@@ -232,4 +233,10 @@
     <string name="updates_dialog_close_btn">Fechar</string>
     <string name="updates_ready_missing_apk">O arquivo da atualização foi removido. Verificando novamente…</string>
     <string name="updates_install_error">Não foi possível abrir o instalador do Android.</string>
+
+    <!-- Social -->
+    <string name="settings_social_x_title">X</string>
+    <string name="settings_social_x_handle">&#64;robsonwaplog</string>
+    <string name="settings_social_x_cd">Abrir perfil &#64;robsonwaplog no X</string>
+    <string name="settings_social_x_url" translatable="false">https://x.com/robsonwaplog</string>
 </resources>

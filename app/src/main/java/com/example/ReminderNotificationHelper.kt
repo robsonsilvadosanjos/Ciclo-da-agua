@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.example.model.ReminderSlot
 
 object ReminderNotificationHelper {
@@ -38,6 +39,8 @@ object ReminderNotificationHelper {
         slot: ReminderSlot,
         title: String,
         message: String,
+        isTest: Boolean = false,
+        triggeredAtMillis: Long = System.currentTimeMillis(),
     ): Boolean {
         ensureChannel(context)
 
@@ -61,25 +64,30 @@ object ReminderNotificationHelper {
 
         val doneIntent = Intent(context, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_MARK_DONE
+            data = "cicloagua://notification/$notificationId/done".toUri()
             putExtra(ReminderReceiver.EXTRA_LOG_ID, logId)
             putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, notificationId)
             putExtra(ReminderReceiver.EXTRA_SLOT_ID, slot.id)
+            putExtra(ReminderReceiver.EXTRA_IS_TEST, isTest)
+            putExtra(ReminderReceiver.EXTRA_TRIGGERED_AT_MILLIS, triggeredAtMillis)
         }
         val donePendingIntent = PendingIntent.getBroadcast(
             context,
-            notificationId + 10_000,
+            notificationId,
             doneIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
         val snoozeIntent = Intent(context, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_SNOOZE_REMINDER
+            data = "cicloagua://notification/$notificationId/snooze".toUri()
             putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, notificationId)
             putExtra(ReminderReceiver.EXTRA_SLOT_ID, slot.id)
+            putExtra(ReminderReceiver.EXTRA_IS_TEST, isTest)
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(
             context,
-            notificationId + 20_000,
+            notificationId,
             snoozeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

@@ -159,11 +159,7 @@ object AppUpdateChecker {
                 )
             }
 
-            val headerLength = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                connection.contentLengthLong
-            } else {
-                connection.contentLength.toLong()
-            }
+            val headerLength = connection.contentLengthLong
             val totalBytes = when {
                 headerLength > 0L -> headerLength
                 expectedSizeBytes != null && expectedSizeBytes > 0L -> expectedSizeBytes
