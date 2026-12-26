@@ -293,6 +293,14 @@ class ReminderAppTest {
         assertEquals(expectedHex, available.sha256Digest)
         assertTrue(AppUpdateChecker.verifyFileSha256(payloadFile, expectedHex))
         assertFalse(AppUpdateChecker.verifyFileSha256(payloadFile, "0".repeat(64)))
+
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.1.2-b10", "1.1.3", localVersionCode = 11))
+        assertFalse(AppUpdateChecker.isRemoteVersionNewer("v1.1.3-b11", "1.1.3", localVersionCode = 11))
+        assertTrue(AppUpdateChecker.isRemoteVersionNewer("v1.1.3-b12", "1.1.3", localVersionCode = 11))
+        assertEquals(
+            "Versão oficial Ciclo da Água (app.apk).",
+            AppUpdateChecker.cleanReleaseNotes("Versão oficial **Ciclo da Água** (`app.apk`)."),
+        )
     }
 
     @Test

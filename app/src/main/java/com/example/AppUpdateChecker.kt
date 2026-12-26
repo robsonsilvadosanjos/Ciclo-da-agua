@@ -319,7 +319,7 @@ object AppUpdateChecker {
             val rawPageUrl = json.optString("html_url").trim()
             val safePageUrl = sanitizeTrustedGitHubHttpsUrl(rawPageUrl) ?: REPO_RELEASES_PAGE_URL
             val releaseTitle = json.optString("name").trim().ifEmpty { tagName }
-            val releaseNotes = json.optString("body").trim()
+            val releaseNotes = cleanReleaseNotes(json.optString("body"))
 
             var apkDownloadUrl: String? = null
             var apkSize: Long? = null
@@ -459,5 +459,12 @@ object AppUpdateChecker {
         if (bytes == null || bytes <= 0L) return null
         val mb = bytes.toDouble() / (1024.0 * 1024.0)
         return "%.1f MB".format(mb)
+    }
+
+    fun cleanReleaseNotes(raw: String): String {
+        return raw
+            .replace("**", "")
+            .replace("`", "")
+            .trim()
     }
 }
