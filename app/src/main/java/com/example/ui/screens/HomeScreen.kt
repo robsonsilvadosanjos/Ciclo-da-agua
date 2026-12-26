@@ -10,9 +10,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -287,7 +289,7 @@ private fun TodayCycleSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -316,7 +318,9 @@ private fun TodayCycleSummaryCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 TodayQuickActionTile(
@@ -332,6 +336,7 @@ private fun TodayCycleSummaryCard(
                     onClick = { onToggleTodayCompleted(ReminderSlot.MORNING) },
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .testTag("today_toggle_morning"),
                 )
                 TodayQuickActionTile(
@@ -347,6 +352,7 @@ private fun TodayCycleSummaryCard(
                     onClick = { onToggleTodayCompleted(ReminderSlot.EVENING) },
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .testTag("today_toggle_evening"),
                 )
             }
@@ -371,26 +377,40 @@ private fun TodayQuickActionTile(
         shape = RoundedCornerShape(18.dp),
         tint = tileTint,
         contentColor = tileContent,
-        fillAlpha = if (done) 0.64f else 0.44f,
-        borderWidth = 1.dp,
+        fillAlpha = if (done) 0.56f else 0.42f,
+        borderWidth = 0.9.dp,
+        shadowElevation = 0.dp,
         onClick = onClick,
         modifier = modifier,
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = tileContent,
-                modifier = Modifier.size(22.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = tileContent,
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = tileContent.copy(alpha = 0.88f),
+                    maxLines = 1,
+                )
+            }
             Column(
-                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 Text(
@@ -400,7 +420,7 @@ private fun TodayQuickActionTile(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "$timeText • ${stringResource(if (done) R.string.home_today_done_badge else R.string.home_today_pending_badge)}",
+                    text = stringResource(if (done) R.string.home_today_done_badge else R.string.home_today_pending_badge),
                     style = MaterialTheme.typography.labelSmall,
                     color = tileContent.copy(alpha = 0.80f),
                     maxLines = 1,
@@ -457,7 +477,7 @@ private fun NextReminderHeroCard(
 
     Card(
         shape = heroShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, heroRimBrush),
         modifier = Modifier
             .fillMaxWidth()

@@ -210,7 +210,7 @@ fun LiquidGlassSurface(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     fillAlpha: Float? = null,
     borderWidth: Dp = 0.9.dp,
-    shadowElevation: Dp = 6.dp,
+    shadowElevation: Dp = 0.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -346,7 +346,7 @@ fun LiquidGlassIconBadge(
         contentColor = iconTint,
         fillAlpha = if (isDark) 0.44f else 0.50f,
         borderWidth = 0.85.dp,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

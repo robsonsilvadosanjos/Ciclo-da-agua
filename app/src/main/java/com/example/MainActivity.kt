@@ -330,7 +330,7 @@ private fun RitmoApp(
                                 shape = navShape,
                                 fillAlpha = navFillAlpha,
                                 borderWidth = 1.dp,
-                                shadowElevation = 14.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 NavigationBar(
@@ -396,7 +396,7 @@ private fun RitmoApp(
                                 shape = railShape,
                                 fillAlpha = navFillAlpha,
                                 borderWidth = 1.dp,
-                                shadowElevation = 12.dp,
+                                shadowElevation = 0.dp,
                             ) {
                                 NavigationRail(
                                     containerColor = Color.Transparent,
