@@ -69,8 +69,10 @@ import com.example.UpdateCheckState
 import com.example.model.AppThemeStyle
 import com.example.model.ReminderSlot
 import com.example.ui.ReminderUiState
+import com.example.ui.components.LiquidGlassButton
 import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LocalLiquidGlass26Enabled
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatDateTimePtBr
 import com.example.ui.components.formatDayMonthPtBr
@@ -721,7 +723,7 @@ fun SettingsScreen(
             }
 
             item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(if (LocalLiquidGlass26Enabled.current) 104.dp else 12.dp))
             }
         }
     }
@@ -915,6 +917,17 @@ private fun ActionRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
+        } else if (LocalLiquidGlass26Enabled.current) {
+            LiquidGlassButton(
+                onClick = onClick,
+                shape = RoundedCornerShape(50.dp),
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                fillAlpha = 0.34f,
+                shadowElevation = 6.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+            ) {
+                Text(stringResource(actionLabelRes), style = MaterialTheme.typography.labelLarge)
+            }
         } else {
             TextButton(onClick = onClick) {
                 Text(stringResource(actionLabelRes))

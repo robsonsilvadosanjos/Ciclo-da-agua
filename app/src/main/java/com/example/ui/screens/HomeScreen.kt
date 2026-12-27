@@ -51,6 +51,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -75,9 +80,14 @@ import com.example.model.SlotConfig
 import com.example.ui.ReminderUiState
 import com.example.ui.components.AndaraiDigitalClock
 import com.example.ui.components.BannerArtwork
+import com.example.ui.components.LiquidGlass26Surface
+import com.example.ui.components.LiquidGlassBackdropState
+import com.example.ui.components.LiquidGlassButton
 import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.LiquidGlassWell
+import com.example.ui.components.LocalGlassLocalBackdrop
+import com.example.ui.components.LocalLiquidGlass26Enabled
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatClockTime
 import com.example.ui.components.formatCountdown
@@ -259,7 +269,7 @@ fun HomeScreen(
             }
 
             item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(if (LocalLiquidGlass26Enabled.current) 104.dp else 12.dp))
             }
         }
     }
@@ -464,172 +474,232 @@ private fun NextReminderHeroCard(
     }
     val scrimBrush = if (isMorning) HeroMorningScrimBrush else HeroEveningScrimBrush
 
+    val ios26Preview = LocalLiquidGlass26Enabled.current
+    val heroLayer = rememberGraphicsLayer()
+    val heroBackdrop = remember(heroLayer) {
+        LiquidGlassBackdropState(layer = heroLayer, baseLuminance = 0.09f)
+    }
+
     Card(
         shape = heroShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (ios26Preview) 14.dp else 0.dp),
         border = BorderStroke(1.dp, heroRimBrush),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("hero_next_reminder_card"),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            BannerArtwork(
-                drawableRes = bannerRes,
-                contentDescription = bannerCd,
-                modifier = Modifier.matchParentSize(),
-            )
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(scrimBrush),
-            )
-            // Cached crystal glass refraction sheen, meniscus bloom, and inner top lip
-            Spacer(
-                modifier = Modifier
-                    .matchParentSize()
-                    .drawWithCache {
-                        val sheenBrush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.24f),
-                                Color.White.copy(alpha = 0.02f),
-                                Color.White.copy(alpha = 0.09f),
-                            ),
-                        )
-                        val bloomCenter = Offset(size.width * 0.14f, 0f)
-                        val bloomRadius = (size.width * 0.62f).coerceAtLeast(1f)
-                        val bloomBrush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.30f),
-                                Color.Transparent,
-                            ),
-                            center = bloomCenter,
-                            radius = bloomRadius,
-                        )
-                        val lipBrush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.28f),
-                                Color.Transparent,
-                            ),
-                            startY = 0f,
-                            endY = (size.height * 0.16f).coerceAtLeast(20f),
-                        )
-                        onDrawBehind {
-                            drawRect(brush = sheenBrush)
-                            drawCircle(brush = bloomBrush, radius = bloomRadius, center = bloomCenter)
-                            drawRect(brush = lipBrush)
-                        }
-                    },
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 216.dp)
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StatusPill(
-                        label = stringResource(R.string.home_next_reminder_label),
-                        icon = if (nextReminder == null || isTravelPaused) {
-                            Icons.Rounded.AlarmOff
-                        } else if (isMorning) {
-                            Icons.Rounded.WbSunny
+                    .then(
+                        if (ios26Preview) {
+                            Modifier
+                                .onGloballyPositioned { coords ->
+                                    val pos = coords.positionInWindow()
+                                    if (pos != heroBackdrop.originInWindow) {
+                                        heroBackdrop.originInWindow = pos
+                                    }
+                                }
+                                .drawWithCache {
+                                    onDrawWithContent {
+                                        heroLayer.record {
+                                            this@onDrawWithContent.drawContent()
+                                        }
+                                        drawLayer(heroLayer)
+                                    }
+                                }
                         } else {
-                            Icons.Rounded.NightsStay
+                            Modifier
                         },
-                        containerColor = Color.White.copy(alpha = 0.20f),
-                        contentColor = Color.White,
-                    )
-
-                    if (watchdogActive) {
-                        StatusPill(
-                            label = stringResource(R.string.home_badge_watchdog),
-                            icon = Icons.Rounded.Shield,
-                            containerColor = Color.White.copy(alpha = 0.18f),
-                            contentColor = Color.White,
-                        )
-                    }
-                }
-
-                if (nextReminder != null) {
-                    val nowMinute = nowMillis / 60_000L
-                    val isTomorrow = remember(nextReminder.triggerAtMillis, nowMinute, nextReminder.isToday) {
-                        !nextReminder.isToday && formatDateIsTomorrow(nextReminder.triggerAtMillis, nowMillis)
-                    }
-                    val formattedTargetDate = remember(nextReminder.triggerAtMillis) {
-                        formatDayMonthPtBr(nextReminder.triggerAtMillis)
-                    }
-                    val dayText = when {
-                        nextReminder.isToday -> stringResource(R.string.home_today_label)
-                        isTomorrow -> stringResource(R.string.home_tomorrow_label)
-                        else -> formattedTargetDate
-                    }
-                    val countdown = remember(nextReminder.triggerAtMillis, nowMinute) {
-                        formatCountdown(nextReminder.triggerAtMillis, nowMillis)
-                    }
-                    val formattedClock = remember(nextReminder.triggerAtMillis) {
-                        formatClockTime(nextReminder.triggerAtMillis)
-                    }
-                    val countdownBadgeText = if (countdown == "agora") {
-                        stringResource(R.string.home_countdown_now_format, dayText)
-                    } else {
-                        stringResource(R.string.home_countdown_format, dayText, countdown)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = formattedClock,
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 52.sp,
-                                    lineHeight = 54.sp,
+                    ),
+            ) {
+                BannerArtwork(
+                    drawableRes = bannerRes,
+                    contentDescription = bannerCd,
+                    modifier = Modifier.matchParentSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(scrimBrush),
+                )
+                // Cached crystal glass refraction sheen, meniscus bloom, and inner top lip
+                Spacer(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawWithCache {
+                            val sheenBrush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.24f),
+                                    Color.White.copy(alpha = 0.02f),
+                                    Color.White.copy(alpha = 0.09f),
                                 ),
-                                color = Color.White,
                             )
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = Color.White.copy(alpha = 0.24f),
-                                border = HeroCountdownPillBorder,
-                                modifier = Modifier.padding(bottom = 8.dp),
+                            val bloomCenter = Offset(size.width * 0.14f, 0f)
+                            val bloomRadius = (size.width * 0.62f).coerceAtLeast(1f)
+                            val bloomBrush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.30f),
+                                    Color.Transparent,
+                                ),
+                                center = bloomCenter,
+                                radius = bloomRadius,
+                            )
+                            val lipBrush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.28f),
+                                    Color.Transparent,
+                                ),
+                                startY = 0f,
+                                endY = (size.height * 0.16f).coerceAtLeast(20f),
+                            )
+                            onDrawBehind {
+                                drawRect(brush = sheenBrush)
+                                drawCircle(brush = bloomBrush, radius = bloomRadius, center = bloomCenter)
+                                drawRect(brush = lipBrush)
+                            }
+                        },
+                )
+            }
+
+            CompositionLocalProvider(
+                LocalGlassLocalBackdrop provides if (ios26Preview) heroBackdrop else null,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 216.dp)
+                        .padding(horizontal = 18.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusPill(
+                            label = stringResource(R.string.home_next_reminder_label),
+                            icon = if (nextReminder == null || isTravelPaused) {
+                                Icons.Rounded.AlarmOff
+                            } else if (isMorning) {
+                                Icons.Rounded.WbSunny
+                            } else {
+                                Icons.Rounded.NightsStay
+                            },
+                            containerColor = Color.White.copy(alpha = 0.20f),
+                            contentColor = Color.White,
+                            underlyingLuminanceHint = 0.09f,
+                        )
+
+                        if (watchdogActive) {
+                            StatusPill(
+                                label = stringResource(R.string.home_badge_watchdog),
+                                icon = Icons.Rounded.Shield,
+                                containerColor = Color.White.copy(alpha = 0.18f),
+                                contentColor = Color.White,
+                                underlyingLuminanceHint = 0.09f,
+                            )
+                        }
+                    }
+
+                    if (nextReminder != null) {
+                        val nowMinute = nowMillis / 60_000L
+                        val isTomorrow = remember(nextReminder.triggerAtMillis, nowMinute, nextReminder.isToday) {
+                            !nextReminder.isToday && formatDateIsTomorrow(nextReminder.triggerAtMillis, nowMillis)
+                        }
+                        val formattedTargetDate = remember(nextReminder.triggerAtMillis) {
+                            formatDayMonthPtBr(nextReminder.triggerAtMillis)
+                        }
+                        val dayText = when {
+                            nextReminder.isToday -> stringResource(R.string.home_today_label)
+                            isTomorrow -> stringResource(R.string.home_tomorrow_label)
+                            else -> formattedTargetDate
+                        }
+                        val countdown = remember(nextReminder.triggerAtMillis, nowMinute) {
+                            formatCountdown(nextReminder.triggerAtMillis, nowMillis)
+                        }
+                        val formattedClock = remember(nextReminder.triggerAtMillis) {
+                            formatClockTime(nextReminder.triggerAtMillis)
+                        }
+                        val countdownBadgeText = if (countdown == "agora") {
+                            stringResource(R.string.home_countdown_now_format, dayText)
+                        } else {
+                            stringResource(R.string.home_countdown_format, dayText, countdown)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    text = countdownBadgeText,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
+                                    text = formattedClock,
+                                    style = MaterialTheme.typography.displayLarge.copy(
+                                        fontSize = 52.sp,
+                                        lineHeight = 54.sp,
                                     ),
                                     color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                                 )
+                                if (ios26Preview) {
+                                    LiquidGlass26Surface(
+                                        shape = RoundedCornerShape(50.dp),
+                                        tint = Color.White,
+                                        fillAlpha = 0.22f,
+                                        borderWidth = 1.dp,
+                                        shadowElevation = 6.dp,
+                                        blurRadiusPx = 21f,
+                                        underlyingLuminanceHint = 0.09f,
+                                        modifier = Modifier.padding(bottom = 8.dp),
+                                    ) {
+                                        Text(
+                                            text = countdownBadgeText,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                        )
+                                    }
+                                } else {
+                                    Surface(
+                                        shape = RoundedCornerShape(50.dp),
+                                        color = Color.White.copy(alpha = 0.24f),
+                                        border = HeroCountdownPillBorder,
+                                        modifier = Modifier.padding(bottom = 8.dp),
+                                    ) {
+                                        Text(
+                                            text = countdownBadgeText,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                        )
+                                    }
+                                }
                             }
+                            Text(
+                                text = nextReminder.messagePreview,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.92f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        Text(
-                            text = nextReminder.messagePreview,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.92f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(R.string.home_all_paused_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = stringResource(R.string.home_all_paused_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.90f),
-                            maxLines = 2,
-                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.home_all_paused_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = stringResource(R.string.home_all_paused_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.90f),
+                                maxLines = 2,
+                            )
+                        }
                     }
                 }
             }
@@ -821,17 +891,36 @@ private fun ScheduleSlotCard(
                     )
                 }
 
-                TextButton(
-                    onClick = onEdit,
-                    modifier = Modifier.testTag("edit_slot_${config.slot.id}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text(stringResource(R.string.home_edit_slot))
+                if (LocalLiquidGlass26Enabled.current) {
+                    LiquidGlassButton(
+                        onClick = onEdit,
+                        shape = RoundedCornerShape(50.dp),
+                        tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        fillAlpha = 0.34f,
+                        shadowElevation = 6.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("edit_slot_${config.slot.id}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(stringResource(R.string.home_edit_slot), style = MaterialTheme.typography.labelLarge)
+                    }
+                } else {
+                    TextButton(
+                        onClick = onEdit,
+                        modifier = Modifier.testTag("edit_slot_${config.slot.id}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(stringResource(R.string.home_edit_slot))
+                    }
                 }
             }
         }
@@ -882,13 +971,27 @@ private fun ActionBanner(
                     color = contentColor.copy(alpha = 0.85f),
                 )
             }
-            Button(
-                onClick = onClick,
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                modifier = Modifier.testTag(testTag),
-            ) {
-                Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+            if (LocalLiquidGlass26Enabled.current) {
+                LiquidGlassButton(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(14.dp),
+                    tint = MaterialTheme.colorScheme.primaryContainer,
+                    fillAlpha = 0.42f,
+                    shadowElevation = 8.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.testTag(testTag),
+                ) {
+                    Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                }
+            } else {
+                Button(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag(testTag),
+                ) {
+                    Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

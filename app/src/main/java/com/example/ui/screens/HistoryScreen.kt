@@ -67,8 +67,10 @@ import com.example.model.HistoryFilter
 import com.example.model.ReminderSlot
 import com.example.model.ReminderSource
 import com.example.ui.ReminderUiState
+import com.example.ui.components.LiquidGlassFloatingIconButton
 import com.example.ui.components.LiquidGlassIconBadge
 import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LocalLiquidGlass26Enabled
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatDateTimePtBr
 
@@ -131,26 +133,45 @@ fun HistoryScreen(
                         )
                     }
                     if (totalCount > 0) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            IconButton(
-                                onClick = onExportCsv,
-                                modifier = Modifier.testTag("export_csv_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
+                        if (LocalLiquidGlass26Enabled.current) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                LiquidGlassFloatingIconButton(
+                                    icon = Icons.Rounded.Share,
                                     contentDescription = stringResource(R.string.history_export_action),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    onClick = onExportCsv,
+                                    preferContentBackdrop = false,
+                                    modifier = Modifier.testTag("export_csv_button"),
+                                )
+                                LiquidGlassFloatingIconButton(
+                                    icon = Icons.Rounded.DeleteOutline,
+                                    contentDescription = stringResource(R.string.history_clear_action),
+                                    onClick = { showClearDialog = true },
+                                    preferContentBackdrop = false,
+                                    modifier = Modifier.testTag("clear_history_button"),
                                 )
                             }
-                            IconButton(
-                                onClick = { showClearDialog = true },
-                                modifier = Modifier.testTag("clear_history_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = stringResource(R.string.history_clear_action),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                IconButton(
+                                    onClick = onExportCsv,
+                                    modifier = Modifier.testTag("export_csv_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = stringResource(R.string.history_export_action),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { showClearDialog = true },
+                                    modifier = Modifier.testTag("clear_history_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = stringResource(R.string.history_clear_action),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -232,7 +253,7 @@ fun HistoryScreen(
             }
 
             item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(if (LocalLiquidGlass26Enabled.current) 104.dp else 12.dp))
             }
         }
     }

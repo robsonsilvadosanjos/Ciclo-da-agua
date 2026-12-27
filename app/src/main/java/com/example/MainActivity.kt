@@ -13,6 +13,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +29,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,10 +54,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -55,6 +66,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import java.io.File
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,14 +75,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -84,7 +108,11 @@ import com.example.model.ReminderSlot
 import com.example.ui.ReminderViewModel
 import com.example.ui.components.AmbientLiquidBackground
 import com.example.ui.components.EditSlotSheet
+import com.example.ui.components.LiquidGlass26Surface
+import com.example.ui.components.LiquidGlassBackdropState
 import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LocalGlassContentBackdrop
+import com.example.ui.components.LocalLiquidGlass26Enabled
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
@@ -336,213 +364,204 @@ private fun RitmoApp(
         }
     }
 
-    AmbientLiquidBackground {
-        val isDark = isSystemInDarkTheme()
-        val navShape = RoundedCornerShape(32.dp)
-        val railShape = RoundedCornerShape(28.dp)
-        val navFillAlpha = if (isDark) 0.34f else 0.42f
+    CompositionLocalProvider(LocalLiquidGlass26Enabled provides true) {
+        val contentLayer = rememberGraphicsLayer()
+        val contentBackdrop = remember(contentLayer) { LiquidGlassBackdropState(contentLayer) }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useRail = maxWidth >= 600.dp
+        CompositionLocalProvider(LocalGlassContentBackdrop provides contentBackdrop) {
+            val isDark = isSystemInDarkTheme()
+            val navShape = RoundedCornerShape(32.dp)
+            val railShape = RoundedCornerShape(28.dp)
+            val layoutDirection = LocalLayoutDirection.current
 
-            Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing,
-                containerColor = Color.Transparent,
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                bottomBar = {
-                    if (!useRail) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            LiquidGlassSurface(
-                                shape = navShape,
-                                fillAlpha = navFillAlpha,
-                                borderWidth = 1.dp,
-                                shadowElevation = 0.dp,
-                                modifier = Modifier.fillMaxWidth(),
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val useRail = maxWidth >= 600.dp
+
+                Scaffold(
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    containerColor = Color.Transparent,
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    bottomBar = {
+                        if (!useRail) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
                             ) {
-                                NavigationBar(
-                                    containerColor = Color.Transparent,
-                                    tonalElevation = 0.dp,
-                                    windowInsets = WindowInsets(0, 0, 0, 0),
+                                LiquidGlass26Surface(
+                                    shape = navShape,
+                                    fillAlpha = if (isDark) 0.24f else 0.30f,
+                                    borderWidth = 1.dp,
+                                    shadowElevation = 20.dp,
+                                    preferContentBackdrop = true,
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    AppDestination.entries.forEach { destination ->
-                                        val selected = currentDestination == destination
-                                        val hasUpdateDot = destination == AppDestination.SETTINGS &&
-                                            uiState.updateState is UpdateCheckState.UpdateAvailable
-                                        NavigationBarItem(
-                                            selected = selected,
-                                            onClick = { currentDestination = destination },
-                                            icon = {
-                                                BadgedBox(
-                                                    badge = {
-                                                        if (hasUpdateDot) {
-                                                            Badge(containerColor = MaterialTheme.colorScheme.tertiary)
-                                                        }
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                                        contentDescription = stringResource(destination.labelRes),
+                                    LiquidGlass26NavigationDock(
+                                        currentDestination = currentDestination,
+                                        hasUpdateDot = uiState.updateState is UpdateCheckState.UpdateAvailable,
+                                        onSelectDestination = { currentDestination = it },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onGloballyPositioned { coords ->
+                                val pos = coords.positionInWindow()
+                                if (pos != contentBackdrop.originInWindow) {
+                                    contentBackdrop.originInWindow = pos
+                                }
+                            }
+                            .drawWithCache {
+                                onDrawWithContent {
+                                    contentLayer.record {
+                                        this@onDrawWithContent.drawContent()
+                                    }
+                                    drawLayer(contentLayer)
+                                }
+                            },
+                    ) {
+                        AmbientLiquidBackground {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        start = innerPadding.calculateStartPadding(layoutDirection),
+                                        top = innerPadding.calculateTopPadding(),
+                                        end = innerPadding.calculateEndPadding(layoutDirection),
+                                    ),
+                            ) {
+                                if (useRail) {
+                                    Box(
+                                        modifier = Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
+                                    ) {
+                                        LiquidGlassSurface(
+                                            shape = railShape,
+                                            borderWidth = 1.dp,
+                                            shadowElevation = 18.dp,
+                                            preferContentBackdrop = false,
+                                        ) {
+                                            NavigationRail(
+                                                containerColor = Color.Transparent,
+                                                windowInsets = WindowInsets(0, 0, 0, 0),
+                                                modifier = Modifier.widthIn(min = 108.dp),
+                                            ) {
+                                                AppDestination.entries.forEach { destination ->
+                                                    val selected = currentDestination == destination
+                                                    val hasUpdateDot = destination == AppDestination.SETTINGS &&
+                                                        uiState.updateState is UpdateCheckState.UpdateAvailable
+                                                    NavigationRailItem(
+                                                        selected = selected,
+                                                        onClick = { currentDestination = destination },
+                                                        icon = {
+                                                            BadgedBox(
+                                                                badge = {
+                                                                    if (hasUpdateDot) {
+                                                                        Badge(containerColor = MaterialTheme.colorScheme.tertiary)
+                                                                    }
+                                                                },
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                                                    contentDescription = stringResource(destination.labelRes),
+                                                                )
+                                                            }
+                                                        },
+                                                        label = {
+                                                            Text(
+                                                                text = stringResource(destination.labelRes),
+                                                                maxLines = 1,
+                                                                softWrap = false,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        },
+                                                        colors = NavigationRailItemDefaults.colors(
+                                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.60f),
+                                                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        ),
+                                                        modifier = Modifier.testTag("rail_${destination.route}"),
                                                     )
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    when (currentDestination) {
+                                        AppDestination.HOME -> HomeScreen(
+                                            state = uiState,
+                                            onToggleSlot = viewModel::toggleSlot,
+                                            onEditSlot = viewModel::openEditSlot,
+                                            onToggleTodayCompleted = viewModel::toggleTodaySlotCompleted,
+                                            onResumeFromPause = {
+                                                viewModel.resumeFromPause()
+                                                showSnackbar(pauseResumedSnackbarMsg)
                                             },
-                                            label = {
-                                                Text(
-                                                    text = stringResource(destination.labelRes),
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
+                                            onRequestNotifications = requestNotifications,
+                                            onOpenExactAlarmSettings = openExactAlarmSettings,
+                                        )
+
+                                        AppDestination.HISTORY -> HistoryScreen(
+                                            state = uiState,
+                                            onSelectFilter = viewModel::setFilter,
+                                            onToggleCompleted = viewModel::toggleLogCompleted,
+                                            onClearHistory = viewModel::clearHistory,
+                                            onExportCsv = exportHistory,
+                                            onSendFirstTest = {
+                                                viewModel.sendTestNotification(ReminderSlot.MORNING)
+                                                showSnackbar(testSnackbarMsg)
                                             },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.60f),
-                                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
-                                            modifier = Modifier.testTag("nav_${destination.route}"),
+                                        )
+
+                                        AppDestination.SETTINGS -> SettingsScreen(
+                                            state = uiState,
+                                            onRequestNotifications = requestNotifications,
+                                            onOpenExactAlarmSettings = openExactAlarmSettings,
+                                            onOpenBatterySettings = openBatterySettings,
+                                            onOpenChannelSettings = openChannelSettings,
+                                            onToggleAlternating = viewModel::toggleAlternating,
+                                            onToggleFollowUp = viewModel::toggleFollowUp,
+                                            onSelectFollowUpDelay = viewModel::setFollowUpDelayMinutes,
+                                            onPauseDays = { days ->
+                                                viewModel.pauseForDays(days)
+                                                showSnackbar(pauseEnabledSnackbarMsg)
+                                            },
+                                            onResumeFromPause = {
+                                                viewModel.resumeFromPause()
+                                                showSnackbar(pauseResumedSnackbarMsg)
+                                            },
+                                            onSelectThemeStyle = viewModel::setThemeStyle,
+                                            onSendTest = { slot ->
+                                                viewModel.sendTestNotification(slot)
+                                                showSnackbar(testSnackbarMsg)
+                                            },
+                                            onRescheduleAll = {
+                                                viewModel.rescheduleAll()
+                                                showSnackbar(rescheduledSnackbarMsg)
+                                            },
+                                            onRunWatchdogNow = {
+                                                viewModel.runWatchdogNow()
+                                                showSnackbar(workerSnackbarMsg)
+                                            },
+                                            onResetDefaults = {
+                                                viewModel.resetDefaults()
+                                                showSnackbar(resetSnackbarMsg)
+                                            },
+                                            onCheckForUpdates = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
+                                            onOpenSocialX = { openExternalUrl(socialXUrl) },
                                         )
                                     }
                                 }
                             }
                         }
-                    }
-                },
-            ) { innerPadding ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                ) {
-                    if (useRail) {
-                        Box(
-                            modifier = Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
-                        ) {
-                            LiquidGlassSurface(
-                                shape = railShape,
-                                fillAlpha = navFillAlpha,
-                                borderWidth = 1.dp,
-                                shadowElevation = 0.dp,
-                            ) {
-                                NavigationRail(
-                                    containerColor = Color.Transparent,
-                                    windowInsets = WindowInsets(0, 0, 0, 0),
-                                    modifier = Modifier.widthIn(min = 108.dp),
-                                ) {
-                                    AppDestination.entries.forEach { destination ->
-                                        val selected = currentDestination == destination
-                                        val hasUpdateDot = destination == AppDestination.SETTINGS &&
-                                            uiState.updateState is UpdateCheckState.UpdateAvailable
-                                        NavigationRailItem(
-                                            selected = selected,
-                                            onClick = { currentDestination = destination },
-                                            icon = {
-                                                BadgedBox(
-                                                    badge = {
-                                                        if (hasUpdateDot) {
-                                                            Badge(containerColor = MaterialTheme.colorScheme.tertiary)
-                                                        }
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                                        contentDescription = stringResource(destination.labelRes),
-                                                    )
-                                                }
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = stringResource(destination.labelRes),
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            },
-                                            colors = NavigationRailItemDefaults.colors(
-                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.60f),
-                                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
-                                            modifier = Modifier.testTag("rail_${destination.route}"),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                Box(modifier = Modifier.fillMaxSize()) {
-                    when (currentDestination) {
-                        AppDestination.HOME -> HomeScreen(
-                            state = uiState,
-                            onToggleSlot = viewModel::toggleSlot,
-                            onEditSlot = viewModel::openEditSlot,
-                            onToggleTodayCompleted = viewModel::toggleTodaySlotCompleted,
-                            onResumeFromPause = {
-                                viewModel.resumeFromPause()
-                                showSnackbar(pauseResumedSnackbarMsg)
-                            },
-                            onRequestNotifications = requestNotifications,
-                            onOpenExactAlarmSettings = openExactAlarmSettings,
-                        )
-
-                        AppDestination.HISTORY -> HistoryScreen(
-                            state = uiState,
-                            onSelectFilter = viewModel::setFilter,
-                            onToggleCompleted = viewModel::toggleLogCompleted,
-                            onClearHistory = viewModel::clearHistory,
-                            onExportCsv = exportHistory,
-                            onSendFirstTest = {
-                                viewModel.sendTestNotification(ReminderSlot.MORNING)
-                                showSnackbar(testSnackbarMsg)
-                            },
-                        )
-
-                        AppDestination.SETTINGS -> SettingsScreen(
-                            state = uiState,
-                            onRequestNotifications = requestNotifications,
-                            onOpenExactAlarmSettings = openExactAlarmSettings,
-                            onOpenBatterySettings = openBatterySettings,
-                            onOpenChannelSettings = openChannelSettings,
-                            onToggleAlternating = viewModel::toggleAlternating,
-                            onToggleFollowUp = viewModel::toggleFollowUp,
-                            onSelectFollowUpDelay = viewModel::setFollowUpDelayMinutes,
-                            onPauseDays = { days ->
-                                viewModel.pauseForDays(days)
-                                showSnackbar(pauseEnabledSnackbarMsg)
-                            },
-                            onResumeFromPause = {
-                                viewModel.resumeFromPause()
-                                showSnackbar(pauseResumedSnackbarMsg)
-                            },
-                            onSelectThemeStyle = viewModel::setThemeStyle,
-                            onSendTest = { slot ->
-                                viewModel.sendTestNotification(slot)
-                                showSnackbar(testSnackbarMsg)
-                            },
-                            onRescheduleAll = {
-                                viewModel.rescheduleAll()
-                                showSnackbar(rescheduledSnackbarMsg)
-                            },
-                            onRunWatchdogNow = {
-                                viewModel.runWatchdogNow()
-                                showSnackbar(workerSnackbarMsg)
-                            },
-                            onResetDefaults = {
-                                viewModel.resetDefaults()
-                                showSnackbar(resetSnackbarMsg)
-                            },
-                            onCheckForUpdates = { viewModel.checkForAppUpdates(openDialogOnResult = true) },
-                            onOpenSocialX = { openExternalUrl(socialXUrl) },
-                        )
-                    }
                     }
                 }
             }
@@ -834,5 +853,126 @@ private fun UpdateCheckDialog(
         }
 
         else -> Unit
+    }
+}
+
+@Composable
+private fun LiquidGlass26NavigationDock(
+    currentDestination: AppDestination,
+    hasUpdateDot: Boolean,
+    onSelectDestination: (AppDestination) -> Unit,
+) {
+    val contentInk = LocalContentColor.current
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val isDark = isSystemInDarkTheme()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppDestination.entries.forEach { destination ->
+            val selected = currentDestination == destination
+            val showDot = destination == AppDestination.SETTINGS && hasUpdateDot
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val scale by animateFloatAsState(
+                targetValue = if (isPressed) 0.94f else if (selected) 1.02f else 1f,
+                animationSpec = spring(dampingRatio = 0.6f, stiffness = 460f),
+                label = "dock_item_scale_${destination.route}",
+            )
+            val glowAlpha by animateFloatAsState(
+                targetValue = if (isPressed) 1f else 0f,
+                animationSpec = tween(durationMillis = if (isPressed) 85 else 250),
+                label = "dock_item_glow_${destination.route}",
+            )
+
+            val capsuleShape = RoundedCornerShape(24.dp)
+            val activeCapsuleBg = if (selected) {
+                if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.56f)
+            } else {
+                Color.Transparent
+            }
+            val activeBorderColor = if (selected) {
+                Color.White.copy(alpha = if (isDark) 0.42f else 0.85f)
+            } else {
+                Color.Transparent
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(capsuleShape)
+                    .background(activeCapsuleBg, capsuleShape)
+                    .border(
+                        width = if (selected) 0.9.dp else 0.dp,
+                        color = activeBorderColor,
+                        shape = capsuleShape,
+                    )
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = { onSelectDestination(destination) },
+                    )
+                    .drawWithCache {
+                        val sheen = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = if (isDark) 0.16f else 0.42f),
+                                Color.Transparent,
+                            ),
+                        )
+                        onDrawBehind {
+                            if (selected) {
+                                drawRect(brush = sheen)
+                            }
+                            if (glowAlpha > 0.01f) {
+                                drawRect(Color.White.copy(alpha = glowAlpha * 0.24f))
+                            }
+                        }
+                    }
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                    .testTag("nav_${destination.route}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (showDot) {
+                                Badge(containerColor = MaterialTheme.colorScheme.tertiary)
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                            contentDescription = stringResource(destination.labelRes),
+                            tint = if (selected) primaryColor else contentInk.copy(alpha = 0.72f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            letterSpacing = 0.1.sp,
+                        ),
+                        color = if (selected) contentInk else contentInk.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }

@@ -527,4 +527,43 @@ class ReminderAppTest {
         assertEquals(50, summary.completionRate)
         assertEquals(1, summary.testCount)
     }
+
+    @Test
+    fun `liquid glass adaptive contrast flips ink between dark and white by backdrop luminance`() {
+        val lightScheme = androidx.compose.material3.lightColorScheme(
+            background = androidx.compose.ui.graphics.Color(0xFFF6F8FB),
+            surface = androidx.compose.ui.graphics.Color(0xFFFCFDFF),
+        )
+        val darkScheme = androidx.compose.material3.darkColorScheme(
+            background = androidx.compose.ui.graphics.Color(0xFF0E1319),
+            surface = androidx.compose.ui.graphics.Color(0xFF141B24),
+        )
+
+        // Bright light theme backdrop -> chooses deep dark ink for readability
+        val lightGlass = com.example.ui.components.resolveAdaptiveGlassPalette(
+            baseScheme = lightScheme,
+            glassTint = lightScheme.surface,
+            fillAlpha = 0.28f,
+            underlyingLuminance = null,
+        )
+        assertFalse(lightGlass.useLightInk)
+
+        // Dark theme backdrop -> chooses crisp white ink
+        val darkGlass = com.example.ui.components.resolveAdaptiveGlassPalette(
+            baseScheme = darkScheme,
+            glassTint = darkScheme.surface,
+            fillAlpha = 0.24f,
+            underlyingLuminance = null,
+        )
+        assertTrue(darkGlass.useLightInk)
+
+        // Glass pill sitting over dark artwork even in Light Mode -> flips to crisp white ink
+        val heroOverlayInLightMode = com.example.ui.components.resolveAdaptiveGlassPalette(
+            baseScheme = lightScheme,
+            glassTint = androidx.compose.ui.graphics.Color.White,
+            fillAlpha = 0.22f,
+            underlyingLuminance = 0.08f,
+        )
+        assertTrue(heroOverlayInLightMode.useLightInk)
+    }
 }

@@ -48,8 +48,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,10 +80,14 @@ fun AmbientLiquidBackground(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = isSystemInDarkTheme()
+    val ios26Preview = LocalLiquidGlass26Enabled.current
     val baseColor = MaterialTheme.colorScheme.background
     val warmGlow = MaterialTheme.colorScheme.primary
     val waterGlow = MaterialTheme.colorScheme.secondary
     val mistGlow = MaterialTheme.colorScheme.tertiary
+
+    val ambientLayer = rememberGraphicsLayer()
+    val ambientBackdrop = remember(ambientLayer) { LiquidGlassBackdropState(ambientLayer) }
 
     val blurEffect = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -98,82 +106,169 @@ fun AmbientLiquidBackground(
         }
     }
 
-    Box(
-        modifier = modifier
+    val intensityBoost = if (ios26Preview) 1.24f else 1.0f
+
+    val backgroundLayerModifier = if (ios26Preview) {
+        Modifier
             .fillMaxSize()
-            .background(baseColor),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(blurModifier)
-                .drawWithCache {
-                    val w = size.width
-                    val h = size.height
+            .onGloballyPositioned { coords ->
+                val pos = coords.positionInWindow()
+                if (pos != ambientBackdrop.originInWindow) {
+                    ambientBackdrop.originInWindow = pos
+                }
+            }
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
 
-                    val washBrush = Brush.verticalGradient(
-                        colors = listOf(
-                            warmGlow.copy(alpha = if (isDark) 0.14f else 0.08f),
-                            Color.Transparent,
-                            waterGlow.copy(alpha = if (isDark) 0.18f else 0.10f),
-                        ),
-                    )
-                    val sunriseCenter = Offset(w * 0.16f, h * 0.12f)
-                    val sunriseRadius = (w * 0.80f).coerceAtLeast(1f)
-                    val sunriseBrush = Brush.radialGradient(
-                        colors = listOf(
-                            warmGlow.copy(alpha = if (isDark) 0.40f else 0.30f),
-                            warmGlow.copy(alpha = if (isDark) 0.16f else 0.11f),
-                            Color.Transparent,
-                        ),
-                        center = sunriseCenter,
-                        radius = sunriseRadius,
-                    )
-                    val twilightCenter = Offset(w * 0.88f, h * 0.42f)
-                    val twilightRadius = (w * 0.86f).coerceAtLeast(1f)
-                    val twilightBrush = Brush.radialGradient(
-                        colors = listOf(
-                            waterGlow.copy(alpha = if (isDark) 0.44f else 0.28f),
-                            waterGlow.copy(alpha = if (isDark) 0.16f else 0.11f),
-                            Color.Transparent,
-                        ),
-                        center = twilightCenter,
-                        radius = twilightRadius,
-                    )
-                    val mistCenter = Offset(w * 0.14f, h * 0.67f)
-                    val mistRadius = (w * 0.72f).coerceAtLeast(1f)
-                    val mistBrush = Brush.radialGradient(
-                        colors = listOf(
-                            mistGlow.copy(alpha = if (isDark) 0.32f else 0.22f),
-                            mistGlow.copy(alpha = if (isDark) 0.12f else 0.07f),
-                            Color.Transparent,
-                        ),
-                        center = mistCenter,
-                        radius = mistRadius,
-                    )
-                    val dockCenter = Offset(w * 0.72f, h * 0.91f)
-                    val dockRadius = (w * 0.76f).coerceAtLeast(1f)
-                    val dockBrush = Brush.radialGradient(
-                        colors = listOf(
-                            waterGlow.copy(alpha = if (isDark) 0.36f else 0.22f),
-                            warmGlow.copy(alpha = if (isDark) 0.12f else 0.06f),
-                            Color.Transparent,
-                        ),
-                        center = dockCenter,
-                        radius = dockRadius,
-                    )
+                val washBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        warmGlow.copy(alpha = ((if (isDark) 0.14f else 0.08f) * intensityBoost).coerceAtMost(0.45f)),
+                        Color.Transparent,
+                        waterGlow.copy(alpha = ((if (isDark) 0.18f else 0.10f) * intensityBoost).coerceAtMost(0.45f)),
+                    ),
+                )
+                val sunriseCenter = Offset(w * 0.16f, h * 0.12f)
+                val sunriseRadius = (w * 0.80f).coerceAtLeast(1f)
+                val sunriseBrush = Brush.radialGradient(
+                    colors = listOf(
+                        warmGlow.copy(alpha = ((if (isDark) 0.40f else 0.30f) * intensityBoost).coerceAtMost(0.60f)),
+                        warmGlow.copy(alpha = (if (isDark) 0.16f else 0.11f) * intensityBoost),
+                        Color.Transparent,
+                    ),
+                    center = sunriseCenter,
+                    radius = sunriseRadius,
+                )
+                val twilightCenter = Offset(w * 0.88f, h * 0.42f)
+                val twilightRadius = (w * 0.86f).coerceAtLeast(1f)
+                val twilightBrush = Brush.radialGradient(
+                    colors = listOf(
+                        waterGlow.copy(alpha = ((if (isDark) 0.44f else 0.28f) * intensityBoost).coerceAtMost(0.62f)),
+                        waterGlow.copy(alpha = (if (isDark) 0.16f else 0.11f) * intensityBoost),
+                        Color.Transparent,
+                    ),
+                    center = twilightCenter,
+                    radius = twilightRadius,
+                )
+                val mistCenter = Offset(w * 0.14f, h * 0.67f)
+                val mistRadius = (w * 0.72f).coerceAtLeast(1f)
+                val mistBrush = Brush.radialGradient(
+                    colors = listOf(
+                        mistGlow.copy(alpha = ((if (isDark) 0.32f else 0.22f) * intensityBoost).coerceAtMost(0.55f)),
+                        mistGlow.copy(alpha = (if (isDark) 0.12f else 0.07f) * intensityBoost),
+                        Color.Transparent,
+                    ),
+                    center = mistCenter,
+                    radius = mistRadius,
+                )
+                val dockCenter = Offset(w * 0.72f, h * 0.91f)
+                val dockRadius = (w * 0.76f).coerceAtLeast(1f)
+                val dockBrush = Brush.radialGradient(
+                    colors = listOf(
+                        waterGlow.copy(alpha = ((if (isDark) 0.36f else 0.22f) * intensityBoost).coerceAtMost(0.55f)),
+                        warmGlow.copy(alpha = (if (isDark) 0.12f else 0.06f) * intensityBoost),
+                        Color.Transparent,
+                    ),
+                    center = dockCenter,
+                    radius = dockRadius,
+                )
 
-                    onDrawBehind {
+                onDrawWithContent {
+                    ambientLayer.record {
+                        drawRect(color = baseColor)
                         drawRect(brush = washBrush)
                         drawCircle(brush = sunriseBrush, radius = sunriseRadius, center = sunriseCenter)
                         drawCircle(brush = twilightBrush, radius = twilightRadius, center = twilightCenter)
                         drawCircle(brush = mistBrush, radius = mistRadius, center = mistCenter)
                         drawCircle(brush = dockBrush, radius = dockRadius, center = dockCenter)
                     }
-                },
-        )
+                    drawLayer(ambientLayer)
+                }
+            }
+    } else {
+        Modifier
+            .fillMaxSize()
+            .then(blurModifier)
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
 
-        content()
+                val washBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        warmGlow.copy(alpha = if (isDark) 0.14f else 0.08f),
+                        Color.Transparent,
+                        waterGlow.copy(alpha = if (isDark) 0.18f else 0.10f),
+                    ),
+                )
+                val sunriseCenter = Offset(w * 0.16f, h * 0.12f)
+                val sunriseRadius = (w * 0.80f).coerceAtLeast(1f)
+                val sunriseBrush = Brush.radialGradient(
+                    colors = listOf(
+                        warmGlow.copy(alpha = if (isDark) 0.40f else 0.30f),
+                        warmGlow.copy(alpha = if (isDark) 0.16f else 0.11f),
+                        Color.Transparent,
+                    ),
+                    center = sunriseCenter,
+                    radius = sunriseRadius,
+                )
+                val twilightCenter = Offset(w * 0.88f, h * 0.42f)
+                val twilightRadius = (w * 0.86f).coerceAtLeast(1f)
+                val twilightBrush = Brush.radialGradient(
+                    colors = listOf(
+                        waterGlow.copy(alpha = if (isDark) 0.44f else 0.28f),
+                        waterGlow.copy(alpha = if (isDark) 0.16f else 0.11f),
+                        Color.Transparent,
+                    ),
+                    center = twilightCenter,
+                    radius = twilightRadius,
+                )
+                val mistCenter = Offset(w * 0.14f, h * 0.67f)
+                val mistRadius = (w * 0.72f).coerceAtLeast(1f)
+                val mistBrush = Brush.radialGradient(
+                    colors = listOf(
+                        mistGlow.copy(alpha = if (isDark) 0.32f else 0.22f),
+                        mistGlow.copy(alpha = if (isDark) 0.12f else 0.07f),
+                        Color.Transparent,
+                    ),
+                    center = mistCenter,
+                    radius = mistRadius,
+                )
+                val dockCenter = Offset(w * 0.72f, h * 0.91f)
+                val dockRadius = (w * 0.76f).coerceAtLeast(1f)
+                val dockBrush = Brush.radialGradient(
+                    colors = listOf(
+                        waterGlow.copy(alpha = if (isDark) 0.36f else 0.22f),
+                        warmGlow.copy(alpha = if (isDark) 0.12f else 0.06f),
+                        Color.Transparent,
+                    ),
+                    center = dockCenter,
+                    radius = dockRadius,
+                )
+
+                onDrawBehind {
+                    drawRect(brush = washBrush)
+                    drawCircle(brush = sunriseBrush, radius = sunriseRadius, center = sunriseCenter)
+                    drawCircle(brush = twilightBrush, radius = twilightRadius, center = twilightCenter)
+                    drawCircle(brush = mistBrush, radius = mistRadius, center = mistCenter)
+                    drawCircle(brush = dockBrush, radius = dockRadius, center = dockCenter)
+                }
+            }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(baseColor),
+    ) {
+        Box(modifier = backgroundLayerModifier)
+
+        if (ios26Preview) {
+            CompositionLocalProvider(LocalGlassAmbientBackdrop provides ambientBackdrop) {
+                content()
+            }
+        } else {
+            content()
+        }
     }
 }
 
@@ -213,9 +308,28 @@ fun LiquidGlassSurface(
     fillAlpha: Float? = null,
     borderWidth: Dp = 0.9.dp,
     shadowElevation: Dp = 0.dp,
+    preferContentBackdrop: Boolean = false,
+    underlyingLuminanceHint: Float? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (LocalLiquidGlass26Enabled.current) {
+        val previewElevation = if (shadowElevation > 0.dp) shadowElevation else 12.dp
+        val previewBorderWidth = if (borderWidth < 1.dp) 1.dp else borderWidth
+        LiquidGlass26Surface(
+            modifier = modifier,
+            shape = shape,
+            tint = tint,
+            fillAlpha = fillAlpha,
+            borderWidth = previewBorderWidth,
+            shadowElevation = previewElevation,
+            preferContentBackdrop = preferContentBackdrop,
+            underlyingLuminanceHint = underlyingLuminanceHint,
+            onClick = onClick,
+            content = content,
+        )
+        return
+    }
     val isDark = isSystemInDarkTheme()
     val resolvedFillAlpha = fillAlpha ?: if (isDark) 0.30f else 0.38f
     val topGlossAlpha = if (isDark) 0.20f else 0.44f
@@ -372,7 +486,56 @@ fun StatusPill(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     glassOverlay: Boolean = true,
+    underlyingLuminanceHint: Float? = null,
 ) {
+    val ios26Preview = LocalLiquidGlass26Enabled.current
+    if (ios26Preview && glassOverlay) {
+        val effectiveFill = containerColor.alpha.coerceIn(0.20f, 0.44f)
+        val adaptive = resolveAdaptiveGlassPalette(
+            baseScheme = MaterialTheme.colorScheme,
+            glassTint = containerColor.copy(alpha = 1f),
+            fillAlpha = effectiveFill,
+            underlyingLuminance = underlyingLuminanceHint,
+        )
+        val pillTint = if (containerColor.alpha < 0.9f) {
+            containerColor.copy(alpha = 1f)
+        } else {
+            containerColor
+        }
+        LiquidGlass26Surface(
+            modifier = modifier,
+            shape = RoundedCornerShape(50.dp),
+            tint = pillTint,
+            fillAlpha = effectiveFill,
+            borderWidth = 1.dp,
+            shadowElevation = 6.dp,
+            blurRadiusPx = 21f,
+            underlyingLuminanceHint = underlyingLuminanceHint,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = adaptive.primaryInk,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = adaptive.primaryInk,
+                    maxLines = 1,
+                )
+            }
+        }
+        return
+    }
+
     val isDark = isSystemInDarkTheme()
     val border = remember(isDark, glassOverlay) {
         if (glassOverlay) {
