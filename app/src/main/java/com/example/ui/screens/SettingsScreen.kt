@@ -303,6 +303,7 @@ fun SettingsScreen(
                                     AppThemeStyle.SUNSET -> R.string.settings_theme_sunset
                                     AppThemeStyle.OCEAN -> R.string.settings_theme_ocean
                                     AppThemeStyle.FOREST -> R.string.settings_theme_forest
+                                    AppThemeStyle.WINTER -> R.string.settings_theme_winter
                                 }
                                 FilterChip(
                                     selected = selected,

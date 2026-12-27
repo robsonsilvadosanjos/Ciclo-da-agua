@@ -190,15 +190,16 @@
     <string name="cd_banner_evening">Ilustração de entardecer sereno</string>
     <string name="cd_toggle_morning">Ativar ou desativar lembrete de ligar a água</string>
     <string name="cd_toggle_evening">Ativar ou desativar lembrete de desligar a água</string>
-    <string name="history_export_action">Exportar CSV</string>
-    <string name="history_export_chooser_title">Exportar histórico CSV</string>
-    <string name="history_export_snackbar">Histórico exportado com sucesso!</string>
-    <string name="history_export_error_snackbar">Não foi possível exportar o histórico.</string>
+    <string name="history_export_action">Compartilhar PDF</string>
+    <string name="history_export_chooser_title">Compartilhar relatório em PDF</string>
+    <string name="history_export_snackbar">Relatório PDF gerado com sucesso!</string>
+    <string name="history_export_error_snackbar">Não foi possível gerar o relatório PDF.</string>
     <string name="settings_theme_title">Estilo de cores do app</string>
     <string name="settings_theme_desc">Escolha a paleta visual de destaque.</string>
     <string name="settings_theme_sunset">Pôr do sol</string>
     <string name="settings_theme_ocean">Oceano</string>
     <string name="settings_theme_forest">Floresta</string>
+    <string name="settings_theme_winter">Inverno</string>
 
     <!-- App Updates -->
     <string name="settings_section_updates">Atualizações do app</string>

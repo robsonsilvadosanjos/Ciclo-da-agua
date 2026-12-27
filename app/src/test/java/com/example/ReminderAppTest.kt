@@ -245,6 +245,18 @@ class ReminderAppTest {
         )
         assertEquals("${context.packageName}.fileprovider", csvUri.authority)
 
+        val exportPdf = com.example.data.HistoryPdfExporter.outputFile(context).apply {
+            writeText("%PDF-1.4\n")
+        }
+        assertEquals("ciclo-da-agua-historico.pdf", exportPdf.name)
+        assertEquals("exports", exportPdf.parentFile?.name)
+        val pdfUri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            exportPdf,
+        )
+        assertEquals("${context.packageName}.fileprovider", pdfUri.authority)
+
         val prefs = ReminderPreferences(context)
         val generatedCsv = prefs.exportHistoryCsv(
             context,
@@ -474,5 +486,45 @@ class ReminderAppTest {
         val customState = prefs.load()
         assertEquals(19, customState.evening.hour)
         assertEquals(15, customState.evening.minute)
+    }
+
+    @Test
+    fun `history pdf exporter computes summary accurately and exposes shareable fileprovider uri`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sampleLogs = listOf(
+            ReminderLogEntity(
+                id = 1L,
+                slotId = ReminderSlot.MORNING.id,
+                title = "Hora de ligar a água!",
+                message = "Ciclo da manhã",
+                triggeredAtMillis = millisAt(2026, Calendar.DECEMBER, 26, 9, 0),
+                source = ReminderSource.ALARM.code,
+                completed = true,
+            ),
+            ReminderLogEntity(
+                id = 2L,
+                slotId = ReminderSlot.EVENING.id,
+                title = "Hora de desligar a água!",
+                message = "Ciclo da tarde",
+                triggeredAtMillis = millisAt(2026, Calendar.DECEMBER, 26, 18, 30),
+                source = ReminderSource.WORKER.code,
+                completed = false,
+            ),
+            ReminderLogEntity(
+                id = 3L,
+                slotId = ReminderSlot.MORNING.id,
+                title = "Teste manual",
+                message = "Ignorado na taxa",
+                triggeredAtMillis = millisAt(2026, Calendar.DECEMBER, 27, 10, 0),
+                source = ReminderSource.TEST.code,
+                completed = true,
+            ),
+        )
+
+        val summary = com.example.data.HistoryPdfExporter.computeSummary(sampleLogs)
+        assertEquals(2, summary.realTotal)
+        assertEquals(1, summary.realCompleted)
+        assertEquals(50, summary.completionRate)
+        assertEquals(1, summary.testCount)
     }
 }

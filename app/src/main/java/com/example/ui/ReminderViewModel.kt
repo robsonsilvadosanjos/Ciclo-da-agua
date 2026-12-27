@@ -8,6 +8,7 @@ import com.example.AppUpdateChecker
 import com.example.CycleAppWidgetProvider
 import com.example.ReminderScheduler
 import com.example.UpdateCheckState
+import com.example.data.HistoryPdfExporter
 import com.example.data.ReminderDatabase
 import com.example.data.ReminderLogEntity
 import com.example.data.ReminderPreferences
@@ -440,6 +441,11 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     suspend fun exportHistoryCsv(): File = withContext(Dispatchers.IO) {
         val logs = dao.getAllOnce()
         prefs.exportHistoryCsv(appContext, logs)
+    }
+
+    suspend fun exportHistoryPdf(): File = withContext(Dispatchers.IO) {
+        val logs = dao.getAllOnce()
+        HistoryPdfExporter.export(appContext, logs)
     }
 
     fun resetDefaults() {

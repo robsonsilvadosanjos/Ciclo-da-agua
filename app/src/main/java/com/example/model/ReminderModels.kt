@@ -49,7 +49,8 @@ enum class HistoryFilter {
 enum class AppThemeStyle(val code: String) {
     SUNSET("sunset"),
     OCEAN("ocean"),
-    FOREST("forest");
+    FOREST("forest"),
+    WINTER("winter");
 
     companion object {
         fun fromCode(code: String?): AppThemeStyle =

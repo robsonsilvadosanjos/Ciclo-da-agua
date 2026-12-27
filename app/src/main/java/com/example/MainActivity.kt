@@ -322,11 +322,12 @@ private fun RitmoApp(
     val exportHistory: () -> Unit = {
         coroutineScope.launch {
             val result = runCatching {
-                val file = viewModel.exportHistoryCsv()
+                val file = viewModel.exportHistoryPdf()
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                 val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/csv"
+                    type = "application/pdf"
                     putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, exportCsvChooserTitle)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(Intent.createChooser(intent, exportCsvChooserTitle))

@@ -185,6 +185,64 @@ private val ForestDark = darkColorScheme(
     outlineVariant = Color(0xFF253B31),
 )
 
+private val WinterLight = lightColorScheme(
+    primary = Color(0xFF3E5F7A),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFDAE6F0),
+    onPrimaryContainer = Color(0xFF102435),
+    secondary = Color(0xFF5A6B82),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE4E9F2),
+    onSecondaryContainer = Color(0xFF192434),
+    tertiary = Color(0xFF3A7D8C),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD5ECEF),
+    onTertiaryContainer = Color(0xFF0A2A32),
+    background = Color(0xFFF6F8FB),
+    onBackground = Color(0xFF161D26),
+    surface = Color(0xFFFCFDFF),
+    onSurface = Color(0xFF161D26),
+    surfaceVariant = Color(0xFFE7EDF4),
+    onSurfaceVariant = Color(0xFF556170),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFEEF3F8),
+    surfaceContainer = Color(0xFFE7EDF4),
+    surfaceContainerHigh = Color(0xFFDEE6EF),
+    surfaceContainerHighest = Color(0xFFD2DCE8),
+    outline = Color(0xFF748496),
+    outlineVariant = Color(0xFFD6E0EA),
+    error = ErrorCrimson,
+    errorContainer = ErrorContainerLight,
+)
+
+private val WinterDark = darkColorScheme(
+    primary = Color(0xFFA8C9E8),
+    onPrimary = Color(0xFF102435),
+    primaryContainer = Color(0xFF233C52),
+    onPrimaryContainer = Color(0xFFDAE6F0),
+    secondary = Color(0xFFB8C6DB),
+    onSecondary = Color(0xFF192434),
+    secondaryContainer = Color(0xFF2A3647),
+    onSecondaryContainer = Color(0xFFE4E9F2),
+    tertiary = Color(0xFF8CD0DC),
+    onTertiary = Color(0xFF0A2A32),
+    tertiaryContainer = Color(0xFF1C434C),
+    onTertiaryContainer = Color(0xFFD5ECEF),
+    background = Color(0xFF0E1319),
+    onBackground = Color(0xFFE8EEF5),
+    surface = Color(0xFF141B24),
+    onSurface = Color(0xFFE8EEF5),
+    surfaceVariant = Color(0xFF1E2835),
+    onSurfaceVariant = Color(0xFFA3B1C2),
+    surfaceContainerLowest = Color(0xFF0E1319),
+    surfaceContainerLow = Color(0xFF18202B),
+    surfaceContainer = Color(0xFF1E2835),
+    surfaceContainerHigh = Color(0xFF283342),
+    surfaceContainerHighest = Color(0xFF334052),
+    outline = Color(0xFF7E90A4),
+    outlineVariant = Color(0xFF293545),
+)
+
 private val RitmoShapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
@@ -201,6 +259,7 @@ fun MyApplicationTheme(
     val colorScheme = when (themeStyle) {
         AppThemeStyle.OCEAN -> if (darkTheme) OceanDark else OceanLight
         AppThemeStyle.FOREST -> if (darkTheme) ForestDark else ForestLight
+        AppThemeStyle.WINTER -> if (darkTheme) WinterDark else WinterLight
         AppThemeStyle.SUNSET -> if (darkTheme) SunsetDark else SunsetLight
     }
 
