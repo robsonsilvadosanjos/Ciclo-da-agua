@@ -29,12 +29,14 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -53,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,9 +83,10 @@ fun HistoryScreen(
     onSelectFilter: (HistoryFilter) -> Unit,
     onToggleCompleted: (Long, Boolean) -> Unit,
     onClearHistory: () -> Unit,
-    onExportCsv: () -> Unit,
+    onExportPdf: () -> Unit,
     onSendFirstTest: () -> Unit,
     modifier: Modifier = Modifier,
+    isExportingPdf: Boolean = false,
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
 
@@ -132,16 +136,16 @@ fun HistoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (totalCount > 0) {
-                        if (LocalLiquidGlass26Enabled.current) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                LiquidGlassFloatingIconButton(
-                                    icon = Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.history_export_action),
-                                    onClick = onExportCsv,
-                                    preferContentBackdrop = false,
-                                    modifier = Modifier.testTag("export_csv_button"),
-                                )
+                    if (LocalLiquidGlass26Enabled.current) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LiquidGlassFloatingIconButton(
+                                icon = Icons.Rounded.Share,
+                                contentDescription = stringResource(R.string.history_export_action),
+                                onClick = onExportPdf,
+                                preferContentBackdrop = false,
+                                modifier = Modifier.testTag("export_pdf_button"),
+                            )
+                            if (totalCount > 0) {
                                 LiquidGlassFloatingIconButton(
                                     icon = Icons.Rounded.DeleteOutline,
                                     contentDescription = stringResource(R.string.history_clear_action),
@@ -150,18 +154,21 @@ fun HistoryScreen(
                                     modifier = Modifier.testTag("clear_history_button"),
                                 )
                             }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                IconButton(
-                                    onClick = onExportCsv,
-                                    modifier = Modifier.testTag("export_csv_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Share,
-                                        contentDescription = stringResource(R.string.history_export_action),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            IconButton(
+                                onClick = onExportPdf,
+                                enabled = !isExportingPdf,
+                                modifier = Modifier.testTag("export_pdf_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = stringResource(R.string.history_export_action),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (totalCount > 0) {
                                 IconButton(
                                     onClick = { showClearDialog = true },
                                     modifier = Modifier.testTag("clear_history_button"),
@@ -199,6 +206,14 @@ fun HistoryScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            item(key = "share_pdf_card") {
+                SharePdfReportCard(
+                    totalCount = totalCount,
+                    isExporting = isExportingPdf,
+                    onSharePdf = onExportPdf,
+                )
             }
 
             if (state.last7Days.isNotEmpty()) {
@@ -470,6 +485,104 @@ private fun StatCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun SharePdfReportCard(
+    totalCount: Int,
+    isExporting: Boolean,
+    onSharePdf: () -> Unit,
+) {
+    val subtitleText = if (totalCount == 0) {
+        stringResource(R.string.history_share_pdf_desc_empty)
+    } else {
+        pluralStringResource(R.plurals.history_share_pdf_desc_plural, totalCount, totalCount)
+    }
+    val actionCd = stringResource(R.string.history_share_pdf_cd)
+
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(20.dp),
+        onClick = if (isExporting) null else onSharePdf,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = actionCd
+            }
+            .testTag("share_pdf_report_button"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            LiquidGlassIconBadge(
+                icon = Icons.Rounded.PictureAsPdf,
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.history_share_pdf_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitleText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            LiquidGlassSurface(
+                shape = RoundedCornerShape(50.dp),
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                fillAlpha = 0.58f,
+                borderWidth = 0.75.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isExporting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(
+                            if (isExporting) {
+                                R.string.history_share_pdf_generating
+                            } else {
+                                R.string.history_share_pdf_btn
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

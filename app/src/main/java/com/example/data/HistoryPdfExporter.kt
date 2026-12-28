@@ -1,12 +1,15 @@
 package com.example.data
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.content.FileProvider
 import com.example.model.ReminderSlot
 import com.example.model.ReminderSource
 import java.io.File
@@ -80,9 +83,34 @@ object HistoryPdfExporter {
         val testCount: Int,
     )
 
+    private val EXPORT_LOCK = Any()
+
     internal fun outputFile(context: Context): File {
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
         return File(exportDir, "ciclo-da-agua-historico.pdf")
+    }
+
+    fun buildSharePdfIntent(
+        context: Context,
+        pdfFile: File,
+        chooserTitle: String,
+    ): Intent {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            pdfFile,
+        )
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, chooserTitle)
+            putExtra(Intent.EXTRA_TITLE, pdfFile.name)
+            clipData = ClipData.newUri(context.contentResolver, pdfFile.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return Intent.createChooser(sendIntent, chooserTitle).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
 
     internal fun computeSummary(logs: List<ReminderLogEntity>): ReportSummary {
@@ -103,7 +131,7 @@ object HistoryPdfExporter {
         context: Context,
         logs: List<ReminderLogEntity>,
         generatedAtMillis: Long = System.currentTimeMillis(),
-    ): File {
+    ): File = synchronized(EXPORT_LOCK) {
         val pdfFile = outputFile(context)
 
         val paints = createPaints()
@@ -174,7 +202,7 @@ object HistoryPdfExporter {
             document.close()
         }
 
-        return pdfFile
+        pdfFile
     }
 
     private fun prepareRow(log: ReminderLogEntity, paints: ReportPaints): PreparedRow {

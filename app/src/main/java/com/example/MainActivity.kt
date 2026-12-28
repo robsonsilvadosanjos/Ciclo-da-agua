@@ -1,7 +1,6 @@
 package com.example
 
 import android.Manifest
-import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -97,13 +96,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.HistoryPdfExporter
 import com.example.model.ReminderSlot
 import com.example.ui.ReminderViewModel
 import com.example.ui.components.AmbientLiquidBackground
@@ -178,6 +177,7 @@ private fun RitmoApp(
 
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
     var askedInitialPermission by rememberSaveable { mutableStateOf(false) }
+    var isExportingPdf by remember { mutableStateOf(false) }
 
     BackHandler(enabled = currentDestination != AppDestination.HOME) {
         currentDestination = AppDestination.HOME
@@ -347,21 +347,25 @@ private fun RitmoApp(
         }
     }
 
-    val exportHistory: () -> Unit = {
-        coroutineScope.launch {
-            val result = runCatching {
-                val file = viewModel.exportHistoryPdf()
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/pdf"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, exportPdfChooserTitle)
-                    clipData = ClipData.newUri(context.contentResolver, exportPdfChooserTitle, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val exportHistoryPdf: () -> Unit = {
+        if (!isExportingPdf) {
+            isExportingPdf = true
+            coroutineScope.launch {
+                try {
+                    val result = runCatching {
+                        val file = viewModel.exportHistoryPdf()
+                        val chooserIntent = HistoryPdfExporter.buildSharePdfIntent(
+                            context = context,
+                            pdfFile = file,
+                            chooserTitle = exportPdfChooserTitle,
+                        )
+                        context.startActivity(chooserIntent)
+                    }
+                    showSnackbar(if (result.isSuccess) exportPdfSnackbar else exportPdfErrorSnackbar)
+                } finally {
+                    isExportingPdf = false
                 }
-                context.startActivity(Intent.createChooser(intent, exportPdfChooserTitle))
             }
-            showSnackbar(if (result.isSuccess) exportPdfSnackbar else exportPdfErrorSnackbar)
         }
     }
 
@@ -515,7 +519,8 @@ private fun RitmoApp(
                                             onSelectFilter = viewModel::setFilter,
                                             onToggleCompleted = viewModel::toggleLogCompleted,
                                             onClearHistory = viewModel::clearHistory,
-                                            onExportCsv = exportHistory,
+                                            onExportPdf = exportHistoryPdf,
+                                            isExportingPdf = isExportingPdf,
                                             onSendFirstTest = {
                                                 viewModel.sendTestNotification(ReminderSlot.MORNING)
                                                 showSnackbar(testSnackbarMsg)

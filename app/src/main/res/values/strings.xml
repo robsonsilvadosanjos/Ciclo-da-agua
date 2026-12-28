@@ -194,6 +194,15 @@
     <string name="history_export_chooser_title">Compartilhar relatório em PDF</string>
     <string name="history_export_snackbar">Relatório PDF gerado com sucesso!</string>
     <string name="history_export_error_snackbar">Não foi possível gerar o relatório PDF.</string>
+    <string name="history_share_pdf_title">Relatório em PDF</string>
+    <string name="history_share_pdf_btn">Compartilhar</string>
+    <string name="history_share_pdf_generating">Gerando…</string>
+    <string name="history_share_pdf_desc_empty">Pronto para gerar e compartilhar em PDF</string>
+    <plurals name="history_share_pdf_desc_plural">
+        <item quantity="one">%1$d registro pronto para compartilhar em PDF</item>
+        <item quantity="other">%1$d registros prontos para compartilhar em PDF</item>
+    </plurals>
+    <string name="history_share_pdf_cd">Compartilhar relatório do histórico em PDF</string>
     <string name="settings_theme_title">Estilo de cores do app</string>
     <string name="settings_theme_desc">Escolha a paleta visual de destaque.</string>
     <string name="settings_theme_sunset">Pôr do sol</string>

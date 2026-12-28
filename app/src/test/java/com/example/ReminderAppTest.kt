@@ -257,6 +257,22 @@ class ReminderAppTest {
         )
         assertEquals("${context.packageName}.fileprovider", pdfUri.authority)
 
+        val shareChooser = com.example.data.HistoryPdfExporter.buildSharePdfIntent(
+            context = context,
+            pdfFile = exportPdf,
+            chooserTitle = "Compartilhar relatório em PDF",
+        )
+        assertEquals(Intent.ACTION_CHOOSER, shareChooser.action)
+        assertTrue(shareChooser.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        @Suppress("DEPRECATION")
+        val targetIntent = shareChooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        assertNotNull(targetIntent)
+        assertEquals(Intent.ACTION_SEND, targetIntent?.action)
+        assertEquals("application/pdf", targetIntent?.type)
+        assertEquals("ciclo-da-agua-historico.pdf", targetIntent?.getStringExtra(Intent.EXTRA_TITLE))
+        assertNotNull(targetIntent?.clipData)
+        assertTrue((targetIntent?.flags ?: 0) and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+
         val prefs = ReminderPreferences(context)
         val generatedCsv = prefs.exportHistoryCsv(
             context,
