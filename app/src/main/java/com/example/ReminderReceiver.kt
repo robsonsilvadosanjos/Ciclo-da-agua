@@ -213,6 +213,15 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         CycleAppWidgetProvider.requestUpdate(context)
+
+        if (state.voiceAlertEnabled) {
+            VoiceAlertSpeaker.speakSlotAlert(
+                context = context,
+                slot = slot,
+                isFollowUp = isFollowUpFire,
+                isTest = source == ReminderSource.TEST,
+            )
+        }
     }
 
     companion object {

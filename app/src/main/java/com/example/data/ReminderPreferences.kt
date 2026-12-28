@@ -33,6 +33,7 @@ class ReminderPreferences(private val context: Context) {
                 .coerceIn(10, 60),
             lastAutoUpdateCheckMillis = prefs.getLong(KEY_LAST_AUTO_UPDATE_CHECK, 0L),
             themeStyle = AppThemeStyle.fromCode(prefs.getString(KEY_THEME_STYLE, AppThemeStyle.SUNSET.code)),
+            voiceAlertEnabled = prefs.getBoolean(KEY_VOICE_ALERT_ENABLED, true),
         )
     }
 
@@ -160,6 +161,10 @@ class ReminderPreferences(private val context: Context) {
         prefs.edit { putString(KEY_THEME_STYLE, style.code) }
     }
 
+    fun setVoiceAlertEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_VOICE_ALERT_ENABLED, enabled) }
+    }
+
     fun recordAutoUpdateCheck(timestampMillis: Long = System.currentTimeMillis()) {
         prefs.edit { putLong(KEY_LAST_AUTO_UPDATE_CHECK, timestampMillis) }
     }
@@ -267,6 +272,7 @@ class ReminderPreferences(private val context: Context) {
             putBoolean(KEY_FOLLOW_UP_ENABLED, true)
             putInt(KEY_FOLLOW_UP_DELAY_MINUTES, DEFAULT_FOLLOW_UP_MINUTES)
             putString(KEY_THEME_STYLE, AppThemeStyle.SUNSET.code)
+            putBoolean(KEY_VOICE_ALERT_ENABLED, true)
             putBoolean(KEY_MIGRATED_EVENING_1830, true)
         }
     }
@@ -369,6 +375,7 @@ class ReminderPreferences(private val context: Context) {
         private const val KEY_LAST_AUTO_UPDATE_CHECK = "last_auto_update_check"
         private const val KEY_COMPLETED_DAY_SLOTS = "completed_day_slots"
         private const val KEY_THEME_STYLE = "theme_style"
+        private const val KEY_VOICE_ALERT_ENABLED = "voice_alert_enabled"
         private const val KEY_MIGRATED_EVENING_1830 = "migrated_evening_1830"
         private const val DEFAULT_FOLLOW_UP_MINUTES = 20
         private const val COMPLETED_HISTORY_RETENTION_MILLIS = 400L * 24L * 60L * 60L * 1000L

@@ -322,6 +322,7 @@ private fun RitmoApp(
     val exportPdfChooserTitle = stringResource(R.string.history_export_chooser_title)
     val missingApkSnackbar = stringResource(R.string.updates_ready_missing_apk)
     val installErrorSnackbar = stringResource(R.string.updates_install_error)
+    val voiceUnavailableSnackbar = stringResource(R.string.settings_voice_preview_unavailable)
     val socialXUrl = stringResource(R.string.settings_social_x_url)
 
     val showSnackbar: (String) -> Unit = { message ->
@@ -545,6 +546,13 @@ private fun RitmoApp(
                                                 showSnackbar(pauseResumedSnackbarMsg)
                                             },
                                             onSelectThemeStyle = viewModel::setThemeStyle,
+                                            onToggleVoiceAlert = viewModel::toggleVoiceAlert,
+                                            onPreviewVoice = { slot ->
+                                                viewModel.previewVoiceAlert(
+                                                    slot = slot,
+                                                    onUnavailable = { showSnackbar(voiceUnavailableSnackbar) },
+                                                )
+                                            },
                                             onSendTest = { slot ->
                                                 viewModel.sendTestNotification(slot)
                                                 showSnackbar(testSnackbarMsg)

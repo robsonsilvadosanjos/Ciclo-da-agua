@@ -10,6 +10,7 @@ import com.example.AppUpdateChecker
 import com.example.CycleAppWidgetProvider
 import com.example.ReminderScheduler
 import com.example.UpdateCheckState
+import com.example.VoiceAlertSpeaker
 import com.example.data.HistoryPdfExporter
 import com.example.data.ReminderDatabase
 import com.example.data.ReminderLogEntity
@@ -82,6 +83,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val showUpdateDialogFlow = MutableStateFlow(false)
     private val completedDaysFlow = MutableStateFlow(prefs.getCompletedDayKeys())
     private var downloadJob: Job? = null
+    private var voicePreviewJob: Job? = null
     private var lastAvailableUpdate: UpdateCheckState.UpdateAvailable? = null
     private val sharedPrefs = appContext.getSharedPreferences(
         ReminderPreferences.PREFERENCES_NAME,
@@ -175,6 +177,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
+        voicePreviewJob?.cancel()
+        voicePreviewJob = null
         sharedPrefs.unregisterOnSharedPreferenceChangeListener(prefsChangeListener)
         super.onCleared()
     }
@@ -345,6 +349,30 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) {
             prefs.setThemeStyle(style)
             preferencesFlow.value = prefs.load()
+        }
+    }
+
+    fun toggleVoiceAlert(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.setVoiceAlertEnabled(enabled)
+            preferencesFlow.value = prefs.load()
+        }
+    }
+
+    fun previewVoiceAlert(
+        slot: ReminderSlot,
+        onUnavailable: () -> Unit = {},
+    ) {
+        voicePreviewJob?.cancel()
+        voicePreviewJob = viewModelScope.launch {
+            val spoken = VoiceAlertSpeaker.speakSlotAlert(
+                context = appContext,
+                slot = slot,
+                isPreview = true,
+            )
+            if (!spoken) {
+                onUnavailable()
+            }
         }
     }
 

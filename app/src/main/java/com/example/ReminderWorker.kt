@@ -76,6 +76,14 @@ class ReminderWorker(
                             delayMinutes = state.followUpDelayMinutes,
                         )
                     }
+                    if (state.voiceAlertEnabled) {
+                        VoiceAlertSpeaker.speakSlotAlert(
+                            context = context,
+                            slot = slot,
+                            isFollowUp = false,
+                            isTest = false,
+                        )
+                    }
                 }
             }
         }

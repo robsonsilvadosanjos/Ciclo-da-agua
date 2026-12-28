@@ -601,4 +601,64 @@ class ReminderAppTest {
         assertEquals("1min", com.example.ui.components.formatCountdown(target, target - 30_000L))
         assertEquals("1h 15min", com.example.ui.components.formatCountdown(target, target - 75L * 60_000L))
     }
+
+    @Test
+    fun `voice alert selector prefers offline soft female pt-BR voice and strips emojis`() {
+        val candidates = listOf(
+            VoiceAlertSpeaker.VoiceCandidate(
+                name = "pt-br-x-ptd-local",
+                language = "pt",
+                country = "BR",
+                quality = android.speech.tts.Voice.QUALITY_VERY_HIGH,
+                isNetworkRequired = false,
+            ),
+            VoiceAlertSpeaker.VoiceCandidate(
+                name = "pt-br-x-afs-network",
+                language = "pt",
+                country = "BR",
+                quality = android.speech.tts.Voice.QUALITY_VERY_HIGH,
+                isNetworkRequired = true,
+            ),
+            VoiceAlertSpeaker.VoiceCandidate(
+                name = "pt-br-x-afs-local",
+                language = "pt",
+                country = "BR",
+                quality = android.speech.tts.Voice.QUALITY_HIGH,
+                isNetworkRequired = false,
+            ),
+            VoiceAlertSpeaker.VoiceCandidate(
+                name = "en-us-x-sfg-female-local",
+                language = "en",
+                country = "US",
+                quality = android.speech.tts.Voice.QUALITY_VERY_HIGH,
+                isNetworkRequired = false,
+                features = setOf("gender=female"),
+            ),
+        )
+
+        assertEquals("pt-br-x-afs-local", VoiceAlertSpeaker.selectBestSoftFemaleVoiceName(candidates))
+        assertNull(
+            VoiceAlertSpeaker.selectBestSoftFemaleVoiceName(
+                candidates.filter { it.language == "en" },
+            ),
+        )
+        assertEquals(
+            "Olá, está na hora de ligar a água!",
+            VoiceAlertSpeaker.sanitizeForSpeech("💧  Olá,   está na hora de ligar a água! 🚰"),
+        )
+    }
+
+    @Test
+    fun `voice alert preference defaults to enabled persists and resets cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        prefs.resetDefaults()
+        assertTrue(prefs.load().voiceAlertEnabled)
+
+        prefs.setVoiceAlertEnabled(false)
+        assertFalse(prefs.load().voiceAlertEnabled)
+
+        prefs.resetDefaults()
+        assertTrue(prefs.load().voiceAlertEnabled)
+    }
 }

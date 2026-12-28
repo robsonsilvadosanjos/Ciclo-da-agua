@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Palette
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
@@ -91,6 +93,8 @@ fun SettingsScreen(
     onPauseDays: (Int) -> Unit,
     onResumeFromPause: () -> Unit,
     onSelectThemeStyle: (AppThemeStyle) -> Unit,
+    onToggleVoiceAlert: (Boolean) -> Unit,
+    onPreviewVoice: (ReminderSlot) -> Unit,
     onSendTest: (ReminderSlot) -> Unit,
     onRescheduleAll: () -> Unit,
     onRunWatchdogNow: () -> Unit,
@@ -462,6 +466,87 @@ fun SettingsScreen(
                                         onClick = { onPauseDays(3) },
                                         label = { Text(stringResource(R.string.settings_pause_3days_btn)) },
                                         modifier = Modifier.testTag("settings_pause_3days_btn"),
+                                    )
+                                }
+                            }
+                        }
+
+                        RowDivider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                IconBadge(Icons.Rounded.RecordVoiceOver)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_voice_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_voice_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = state.preferences.voiceAlertEnabled,
+                                    onCheckedChange = onToggleVoiceAlert,
+                                    modifier = Modifier.testTag("toggle_voice_alert"),
+                                )
+                            }
+                            FlowRow(
+                                modifier = Modifier.padding(start = 54.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                LiquidGlassButton(
+                                    onClick = { onPreviewVoice(ReminderSlot.MORNING) },
+                                    shape = RoundedCornerShape(50.dp),
+                                    tint = MaterialTheme.colorScheme.primaryContainer,
+                                    fillAlpha = 0.56f,
+                                    shadowElevation = 3.dp,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                                    modifier = Modifier.testTag("preview_voice_morning_btn"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.VolumeUp,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_voice_preview_morning),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
+                                LiquidGlassButton(
+                                    onClick = { onPreviewVoice(ReminderSlot.EVENING) },
+                                    shape = RoundedCornerShape(50.dp),
+                                    tint = MaterialTheme.colorScheme.secondaryContainer,
+                                    fillAlpha = 0.56f,
+                                    shadowElevation = 3.dp,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                                    modifier = Modifier.testTag("preview_voice_evening_btn"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.VolumeUp,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_voice_preview_evening),
+                                        style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
                             }

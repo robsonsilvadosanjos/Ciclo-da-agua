@@ -136,49 +136,25 @@ fun HistoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (LocalLiquidGlass26Enabled.current) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (totalCount > 0) {
+                        if (LocalLiquidGlass26Enabled.current) {
                             LiquidGlassFloatingIconButton(
-                                icon = Icons.Rounded.Share,
-                                contentDescription = stringResource(R.string.history_export_action),
-                                onClick = onExportPdf,
+                                icon = Icons.Rounded.DeleteOutline,
+                                contentDescription = stringResource(R.string.history_clear_action),
+                                onClick = { showClearDialog = true },
                                 preferContentBackdrop = false,
-                                modifier = Modifier.testTag("export_pdf_button"),
+                                modifier = Modifier.testTag("clear_history_button"),
                             )
-                            if (totalCount > 0) {
-                                LiquidGlassFloatingIconButton(
-                                    icon = Icons.Rounded.DeleteOutline,
-                                    contentDescription = stringResource(R.string.history_clear_action),
-                                    onClick = { showClearDialog = true },
-                                    preferContentBackdrop = false,
-                                    modifier = Modifier.testTag("clear_history_button"),
-                                )
-                            }
-                        }
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        } else {
                             IconButton(
-                                onClick = onExportPdf,
-                                enabled = !isExportingPdf,
-                                modifier = Modifier.testTag("export_pdf_button"),
+                                onClick = { showClearDialog = true },
+                                modifier = Modifier.testTag("clear_history_button"),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.history_export_action),
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = stringResource(R.string.history_clear_action),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            }
-                            if (totalCount > 0) {
-                                IconButton(
-                                    onClick = { showClearDialog = true },
-                                    modifier = Modifier.testTag("clear_history_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DeleteOutline,
-                                        contentDescription = stringResource(R.string.history_clear_action),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
                             }
                         }
                     }

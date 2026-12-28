@@ -24,6 +24,17 @@
     <string name="notification_default_message_evening_a">É hora de desligar a água! Feche o registro da tarde e toque abaixo para confirmar.</string>
     <string name="notification_default_message_evening_b">É hora de desligar a água! Ciclo do dia concluído — hora de fechar a água agora.</string>
 
+    <!-- Soft Female Voice Alerts -->
+    <string name="voice_message_morning">Olá, está na hora de ligar a água. Quando abrir o registro, confirme aqui no aplicativo.</string>
+    <string name="voice_message_evening">Olá, está na hora de desligar a água. Lembre-se de fechar o registro.</string>
+    <string name="voice_message_morning_followup">Olá, só lembrando com carinho que é hora de ligar a água.</string>
+    <string name="voice_message_evening_followup">Olá, só lembrando com carinho que é hora de desligar a água.</string>
+    <string name="settings_voice_title">Aviso com voz feminina suave</string>
+    <string name="settings_voice_desc">Uma voz suave avisa a hora de ligar e de desligar a água.</string>
+    <string name="settings_voice_preview_morning">Ouvir ligar</string>
+    <string name="settings_voice_preview_evening">Ouvir desligar</string>
+    <string name="settings_voice_preview_unavailable">Não foi possível reproduzir a voz neste aparelho. Verifique o serviço de voz nas configurações do Android.</string>
+
     <!-- Widget -->
     <plurals name="streak_days_plural">
         <item quantity="one">%1$d dia seguido</item>

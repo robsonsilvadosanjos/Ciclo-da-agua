@@ -87,6 +87,7 @@ data class ReminderPreferencesState(
     val followUpDelayMinutes: Int = 20,
     val lastAutoUpdateCheckMillis: Long = 0L,
     val themeStyle: AppThemeStyle = AppThemeStyle.SUNSET,
+    val voiceAlertEnabled: Boolean = true,
 ) {
     fun configFor(slot: ReminderSlot): SlotConfig =
         when (slot) {
