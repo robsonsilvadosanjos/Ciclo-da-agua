@@ -646,6 +646,41 @@ class ReminderAppTest {
             "Olá, está na hora de ligar a água!",
             VoiceAlertSpeaker.sanitizeForSpeech("💧  Olá,   está na hora de ligar a água! 🚰"),
         )
+
+        val uninstalledPreferred = listOf(
+            VoiceAlertSpeaker.VoiceCandidate(
+                name = "pt-br-x-afs-local",
+                language = "pt",
+                country = "BR",
+                quality = android.speech.tts.Voice.QUALITY_VERY_HIGH,
+                isNetworkRequired = false,
+                features = setOf("notInstalled"),
+            ),
+            VoiceAlertSpeaker.VoiceCandidate(
+                name = "pt-br-x-ptc-local",
+                language = "pt",
+                country = "BR",
+                quality = android.speech.tts.Voice.QUALITY_HIGH,
+                isNetworkRequired = false,
+            ),
+        )
+        assertEquals(
+            "pt-br-x-ptc-local",
+            VoiceAlertSpeaker.selectBestSoftFemaleVoiceName(uninstalledPreferred),
+        )
+
+        val fallbackOrder = VoiceAlertSpeaker.buildEngineAttemptOrder(
+            defaultEngine = "com.samsung.SMT",
+            installedEngines = listOf("com.samsung.SMT", "com.vendor.tts", "com.google.android.tts"),
+        )
+        assertEquals(listOf(null, "com.google.android.tts", "com.vendor.tts"), fallbackOrder)
+
+        val preferredOrder = VoiceAlertSpeaker.buildEngineAttemptOrder(
+            defaultEngine = "com.samsung.SMT",
+            installedEngines = listOf("com.samsung.SMT", "com.vendor.tts", "com.google.android.tts"),
+            preferredEngine = "com.google.android.tts",
+        )
+        assertEquals(listOf("com.google.android.tts", null, "com.vendor.tts"), preferredOrder)
     }
 
     @Test

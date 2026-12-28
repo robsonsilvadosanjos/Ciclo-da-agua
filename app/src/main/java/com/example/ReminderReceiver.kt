@@ -215,12 +215,20 @@ class ReminderReceiver : BroadcastReceiver() {
         CycleAppWidgetProvider.requestUpdate(context)
 
         if (state.voiceAlertEnabled) {
-            VoiceAlertSpeaker.speakSlotAlert(
+            val started = VoiceAlertService.start(
                 context = context,
                 slot = slot,
                 isFollowUp = isFollowUpFire,
                 isTest = source == ReminderSource.TEST,
             )
+            if (!started) {
+                VoiceAlertSpeaker.speakSlotAlert(
+                    context = context,
+                    slot = slot,
+                    isFollowUp = isFollowUpFire,
+                    isTest = source == ReminderSource.TEST,
+                )
+            }
         }
     }
 

@@ -59,6 +59,7 @@ data class ReminderUiState(
     val eveningCompletedToday: Boolean = false,
     val currentStreakDays: Int = 0,
     val last7Days: List<DayCycleSummary> = emptyList(),
+    val previewingVoiceSlot: ReminderSlot? = null,
 )
 
 class ReminderViewModel(application: Application) : AndroidViewModel(application) {
@@ -82,6 +83,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val updateStateFlow = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     private val showUpdateDialogFlow = MutableStateFlow(false)
     private val completedDaysFlow = MutableStateFlow(prefs.getCompletedDayKeys())
+    private val previewingVoiceSlotFlow = MutableStateFlow<ReminderSlot?>(null)
     private var downloadJob: Job? = null
     private var voicePreviewJob: Job? = null
     private var lastAvailableUpdate: UpdateCheckState.UpdateAvailable? = null
@@ -102,21 +104,24 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         val updateState: UpdateCheckState,
         val showUpdateDialog: Boolean,
         val completedDayKeys: Set<String>,
+        val previewingVoiceSlot: ReminderSlot?,
     )
 
     private val extraFlow = combine(
-        nowFlow,
-        editingSlotFlow,
-        updateStateFlow,
-        showUpdateDialogFlow,
-        completedDaysFlow,
-    ) { now, editing, updateState, showDialog, completedDays ->
+        combine(nowFlow, editingSlotFlow, updateStateFlow) { now, editing, updateState ->
+            Triple(now, editing, updateState)
+        },
+        combine(showUpdateDialogFlow, completedDaysFlow, previewingVoiceSlotFlow) { showDialog, completedDays, previewSlot ->
+            Triple(showDialog, completedDays, previewSlot)
+        },
+    ) { (now, editing, updateState), (showDialog, completedDays, previewSlot) ->
         ExtraUiTuple(
             now = now,
             editing = editing,
             updateState = updateState,
             showUpdateDialog = showDialog,
             completedDayKeys = completedDays,
+            previewingVoiceSlot = previewSlot,
         )
     }
 
@@ -150,6 +155,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             eveningCompletedToday = eveningDone,
             currentStreakDays = prefs.calculateCurrentStreak(prefState, extra.now, extra.completedDayKeys),
             last7Days = prefs.buildLast7DaysSummary(prefState, extra.now, extra.completedDayKeys),
+            previewingVoiceSlot = extra.previewingVoiceSlot,
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(
@@ -361,17 +367,24 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     fun previewVoiceAlert(
         slot: ReminderSlot,
-        onUnavailable: () -> Unit = {},
+        onFailure: (VoiceAlertSpeaker.VoiceSpeakResult) -> Unit = {},
     ) {
         voicePreviewJob?.cancel()
+        previewingVoiceSlotFlow.value = slot
         voicePreviewJob = viewModelScope.launch {
-            val spoken = VoiceAlertSpeaker.speakSlotAlert(
-                context = appContext,
-                slot = slot,
-                isPreview = true,
-            )
-            if (!spoken) {
-                onUnavailable()
+            try {
+                val result = VoiceAlertSpeaker.speakSlotAlertDetailed(
+                    context = appContext,
+                    slot = slot,
+                    isPreview = true,
+                )
+                if (!result.isSuccess) {
+                    onFailure(result)
+                }
+            } finally {
+                if (previewingVoiceSlotFlow.value == slot) {
+                    previewingVoiceSlotFlow.value = null
+                }
             }
         }
     }

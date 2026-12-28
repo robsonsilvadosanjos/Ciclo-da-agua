@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
@@ -507,26 +507,35 @@ fun SettingsScreen(
                             FlowRow(
                                 modifier = Modifier.padding(start = 54.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                val morningPlaying = state.previewingVoiceSlot == ReminderSlot.MORNING
+                                val eveningPlaying = state.previewingVoiceSlot == ReminderSlot.EVENING
                                 LiquidGlassButton(
                                     onClick = { onPreviewVoice(ReminderSlot.MORNING) },
                                     shape = RoundedCornerShape(50.dp),
                                     tint = MaterialTheme.colorScheme.primaryContainer,
                                     fillAlpha = 0.56f,
                                     shadowElevation = 3.dp,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
                                     modifier = Modifier.testTag("preview_voice_morning_btn"),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.VolumeUp,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
+                                    if (morningPlaying) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
                                     Text(
                                         text = stringResource(R.string.settings_voice_preview_morning),
                                         style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
                                     )
                                 }
                                 LiquidGlassButton(
@@ -535,18 +544,25 @@ fun SettingsScreen(
                                     tint = MaterialTheme.colorScheme.secondaryContainer,
                                     fillAlpha = 0.56f,
                                     shadowElevation = 3.dp,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
                                     modifier = Modifier.testTag("preview_voice_evening_btn"),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.VolumeUp,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
+                                    if (eveningPlaying) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
                                     Text(
                                         text = stringResource(R.string.settings_voice_preview_evening),
                                         style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
                                     )
                                 }
                             }

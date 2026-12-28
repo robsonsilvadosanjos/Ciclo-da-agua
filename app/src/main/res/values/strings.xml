@@ -34,6 +34,11 @@
     <string name="settings_voice_preview_morning">Ouvir ligar</string>
     <string name="settings_voice_preview_evening">Ouvir desligar</string>
     <string name="settings_voice_preview_unavailable">Não foi possível reproduzir a voz neste aparelho. Verifique o serviço de voz nas configurações do Android.</string>
+    <string name="settings_voice_preview_missing_lang">A voz em português não está instalada no aparelho. Baixe no serviço de voz do Android.</string>
+    <string name="settings_voice_preview_open_tts_action">Configurar</string>
+    <string name="voice_service_channel_name">Reprodução de voz</string>
+    <string name="voice_service_notif_text_morning">Avisando que é hora de ligar a água…</string>
+    <string name="voice_service_notif_text_evening">Avisando que é hora de desligar a água…</string>
 
     <!-- Widget -->
     <plurals name="streak_days_plural">

@@ -77,12 +77,20 @@ class ReminderWorker(
                         )
                     }
                     if (state.voiceAlertEnabled) {
-                        VoiceAlertSpeaker.speakSlotAlert(
+                        val started = VoiceAlertService.start(
                             context = context,
                             slot = slot,
                             isFollowUp = false,
                             isTest = false,
                         )
+                        if (!started) {
+                            VoiceAlertSpeaker.speakSlotAlert(
+                                context = context,
+                                slot = slot,
+                                isFollowUp = false,
+                                isTest = false,
+                            )
+                        }
                     }
                 }
             }

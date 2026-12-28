@@ -60,8 +60,11 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import java.io.File
@@ -285,6 +288,14 @@ private fun RitmoApp(
         runCatching { context.startActivity(intent) }
     }
 
+    val openTtsSettings: () -> Unit = {
+        val intent = Intent("com.android.settings.TTS_SETTINGS")
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            }
+    }
+
     LaunchedEffect(Unit) {
         if (!askedInitialPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             askedInitialPermission = true
@@ -323,11 +334,30 @@ private fun RitmoApp(
     val missingApkSnackbar = stringResource(R.string.updates_ready_missing_apk)
     val installErrorSnackbar = stringResource(R.string.updates_install_error)
     val voiceUnavailableSnackbar = stringResource(R.string.settings_voice_preview_unavailable)
+    val voiceMissingLangSnackbar = stringResource(R.string.settings_voice_preview_missing_lang)
+    val voiceOpenTtsAction = stringResource(R.string.settings_voice_preview_open_tts_action)
     val socialXUrl = stringResource(R.string.settings_social_x_url)
 
     val showSnackbar: (String) -> Unit = { message ->
         coroutineScope.launch {
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val showVoiceErrorSnackbar: (VoiceAlertSpeaker.VoiceSpeakResult) -> Unit = { result ->
+        coroutineScope.launch {
+            val message = when (result) {
+                is VoiceAlertSpeaker.VoiceSpeakResult.MissingLanguage -> voiceMissingLangSnackbar
+                else -> voiceUnavailableSnackbar
+            }
+            val actionResult = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = voiceOpenTtsAction,
+                duration = SnackbarDuration.Long,
+            )
+            if (actionResult == SnackbarResult.ActionPerformed) {
+                openTtsSettings()
+            }
         }
     }
 
@@ -386,7 +416,36 @@ private fun RitmoApp(
                 Scaffold(
                     contentWindowInsets = WindowInsets.safeDrawing,
                     containerColor = Color.Transparent,
-                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    snackbarHost = {
+                        SnackbarHost(hostState = snackbarHostState) { data ->
+                            val snackbarBg = if (isDark) {
+                                Color(0xE6222933)
+                            } else {
+                                Color(0xEEFFFFFF)
+                            }
+                            val snackbarInk = if (isDark) {
+                                Color(0xFFF3F6FA)
+                            } else {
+                                Color(0xFF1A202C)
+                            }
+                            val snackbarBorder = if (isDark) {
+                                Color.White.copy(alpha = 0.16f)
+                            } else {
+                                Color.Black.copy(alpha = 0.08f)
+                            }
+                            Snackbar(
+                                snackbarData = data,
+                                shape = RoundedCornerShape(20.dp),
+                                containerColor = snackbarBg,
+                                contentColor = snackbarInk,
+                                actionColor = MaterialTheme.colorScheme.primary,
+                                dismissActionContentColor = snackbarInk.copy(alpha = 0.72f),
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .border(0.75.dp, snackbarBorder, RoundedCornerShape(20.dp)),
+                            )
+                        }
+                    },
                     bottomBar = {
                         if (!useRail) {
                             Box(
@@ -550,7 +609,7 @@ private fun RitmoApp(
                                             onPreviewVoice = { slot ->
                                                 viewModel.previewVoiceAlert(
                                                     slot = slot,
-                                                    onUnavailable = { showSnackbar(voiceUnavailableSnackbar) },
+                                                    onFailure = showVoiceErrorSnackbar,
                                                 )
                                             },
                                             onSendTest = { slot ->
