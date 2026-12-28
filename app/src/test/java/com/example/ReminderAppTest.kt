@@ -566,4 +566,23 @@ class ReminderAppTest {
         )
         assertTrue(heroOverlayInLightMode.useLightInk)
     }
+
+    @Test
+    fun `delivery key differentiates edited schedule time on same day and countdown rounds sub-minute`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ReminderPreferences(context)
+        val day = millisAt(2026, Calendar.DECEMBER, 27, 8, 0)
+
+        val key8am = prefs.buildDeliveryKey(ReminderSlot.MORNING, day, 8, 0)
+        val key10am = prefs.buildDeliveryKey(ReminderSlot.MORNING, day, 10, 0)
+        assertFalse(key8am == key10am)
+        assertTrue(key8am.endsWith("-morning-08:00"))
+        assertTrue(key10am.endsWith("-morning-10:00"))
+
+        val target = millisAt(2026, Calendar.DECEMBER, 27, 9, 0)
+        assertEquals("agora", com.example.ui.components.formatCountdown(target, target))
+        assertEquals("agora", com.example.ui.components.formatCountdown(target, target + 1_000L))
+        assertEquals("1min", com.example.ui.components.formatCountdown(target, target - 30_000L))
+        assertEquals("1h 15min", com.example.ui.components.formatCountdown(target, target - 75L * 60_000L))
+    }
 }

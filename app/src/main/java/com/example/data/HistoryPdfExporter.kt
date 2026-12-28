@@ -158,8 +158,17 @@ object HistoryPdfExporter {
                 document.finishPage(page)
             }
 
-            FileOutputStream(pdfFile).use { output ->
+            val partFile = File(pdfFile.parentFile, "${pdfFile.name}.part")
+            FileOutputStream(partFile).use { output ->
                 document.writeTo(output)
+                output.flush()
+            }
+            if (pdfFile.exists()) {
+                pdfFile.delete()
+            }
+            if (!partFile.renameTo(pdfFile)) {
+                partFile.copyTo(pdfFile, overwrite = true)
+                partFile.delete()
             }
         } finally {
             document.close()
@@ -436,10 +445,11 @@ object HistoryPdfExporter {
         val ellipsis = "…"
         if (paint.measureText(text) <= maxWidth) return text
         var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + ellipsis) > maxWidth) {
-            end = text.offsetByCodePoints(end, -1)
+        while (end > 0 && paint.measureText(text.substring(0, end) + ellipsis) > maxWidth) {
+            val prevCount = Character.charCount(Character.codePointBefore(text, end))
+            end = (end - prevCount).coerceAtLeast(0)
         }
-        return text.substring(0, end).trimEnd() + ellipsis
+        return if (end <= 0) ellipsis else text.substring(0, end).trimEnd() + ellipsis
     }
 
     private class ReportPaints(

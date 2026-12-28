@@ -463,12 +463,11 @@ private fun NextReminderHeroCard(
     val heroShape = RoundedCornerShape(28.dp)
     val secondaryTint = MaterialTheme.colorScheme.secondary
     val heroRimBrush = remember(secondaryTint) {
-        Brush.linearGradient(
+        Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.92f),
-                Color.White.copy(alpha = 0.14f),
-                secondaryTint.copy(alpha = 0.24f),
-                Color.White.copy(alpha = 0.56f),
+                Color.White.copy(alpha = 0.34f),
+                secondaryTint.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.10f),
             ),
         )
     }
@@ -482,8 +481,8 @@ private fun NextReminderHeroCard(
 
     Card(
         shape = heroShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = if (ios26Preview) 14.dp else 0.dp),
-        border = BorderStroke(1.dp, heroRimBrush),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (ios26Preview) 10.dp else 0.dp),
+        border = BorderStroke(0.75.dp, heroRimBrush),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("hero_next_reminder_card"),
@@ -524,40 +523,22 @@ private fun NextReminderHeroCard(
                         .matchParentSize()
                         .background(scrimBrush),
                 )
-                // Cached crystal glass refraction sheen, meniscus bloom, and inner top lip
+                // Subtle Apple matte top diffusion without glossy glare
                 Spacer(
                     modifier = Modifier
                         .matchParentSize()
                         .drawWithCache {
-                            val sheenBrush = Brush.linearGradient(
+                            val matteDiffusion = Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.24f),
+                                    Color.White.copy(alpha = 0.12f),
                                     Color.White.copy(alpha = 0.02f),
-                                    Color.White.copy(alpha = 0.09f),
-                                ),
-                            )
-                            val bloomCenter = Offset(size.width * 0.14f, 0f)
-                            val bloomRadius = (size.width * 0.62f).coerceAtLeast(1f)
-                            val bloomBrush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.30f),
-                                    Color.Transparent,
-                                ),
-                                center = bloomCenter,
-                                radius = bloomRadius,
-                            )
-                            val lipBrush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.28f),
                                     Color.Transparent,
                                 ),
                                 startY = 0f,
-                                endY = (size.height * 0.16f).coerceAtLeast(20f),
+                                endY = (size.height * 0.45f).coerceAtLeast(36f),
                             )
                             onDrawBehind {
-                                drawRect(brush = sheenBrush)
-                                drawCircle(brush = bloomBrush, radius = bloomRadius, center = bloomCenter)
-                                drawRect(brush = lipBrush)
+                                drawRect(brush = matteDiffusion)
                             }
                         },
                 )
@@ -644,10 +625,10 @@ private fun NextReminderHeroCard(
                                     LiquidGlass26Surface(
                                         shape = RoundedCornerShape(50.dp),
                                         tint = Color.White,
-                                        fillAlpha = 0.22f,
-                                        borderWidth = 1.dp,
-                                        shadowElevation = 6.dp,
-                                        blurRadiusPx = 21f,
+                                        fillAlpha = 0.44f,
+                                        borderWidth = 0.75.dp,
+                                        shadowElevation = 4.dp,
+                                        blurRadiusPx = 26f,
                                         underlyingLuminanceHint = 0.09f,
                                         modifier = Modifier.padding(bottom = 8.dp),
                                     ) {
@@ -896,8 +877,8 @@ private fun ScheduleSlotCard(
                         onClick = onEdit,
                         shape = RoundedCornerShape(50.dp),
                         tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        fillAlpha = 0.34f,
-                        shadowElevation = 6.dp,
+                        fillAlpha = 0.56f,
+                        shadowElevation = 4.dp,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("edit_slot_${config.slot.id}"),
                     ) {

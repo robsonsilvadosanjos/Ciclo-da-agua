@@ -3,10 +3,7 @@ package com.example.ui.components
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -314,8 +311,8 @@ fun LiquidGlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     if (LocalLiquidGlass26Enabled.current) {
-        val previewElevation = if (shadowElevation > 0.dp) shadowElevation else 12.dp
-        val previewBorderWidth = if (borderWidth < 1.dp) 1.dp else borderWidth
+        val previewElevation = if (shadowElevation > 0.dp) shadowElevation else 8.dp
+        val previewBorderWidth = borderWidth.coerceIn(0.65.dp, 0.85.dp)
         LiquidGlass26Surface(
             modifier = modifier,
             shape = shape,
@@ -433,13 +430,19 @@ fun LiquidGlassWell(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = isSystemInDarkTheme()
+    val frostedWell = LocalLiquidGlass26Enabled.current
     LiquidGlassSurface(
         modifier = modifier,
         shape = shape,
         tint = tint,
         contentColor = contentColor,
-        fillAlpha = if (isDark) 0.22f else 0.28f,
-        borderWidth = 0.75.dp,
+        fillAlpha = when {
+            frostedWell && isDark -> 0.42f
+            frostedWell -> 0.48f
+            isDark -> 0.22f
+            else -> 0.28f
+        },
+        borderWidth = 0.7.dp,
         shadowElevation = 0.dp,
         content = content,
     )
@@ -490,7 +493,7 @@ fun StatusPill(
 ) {
     val ios26Preview = LocalLiquidGlass26Enabled.current
     if (ios26Preview && glassOverlay) {
-        val effectiveFill = containerColor.alpha.coerceIn(0.20f, 0.44f)
+        val effectiveFill = containerColor.alpha.coerceIn(0.42f, 0.64f)
         val adaptive = resolveAdaptiveGlassPalette(
             baseScheme = MaterialTheme.colorScheme,
             glassTint = containerColor.copy(alpha = 1f),
@@ -507,9 +510,9 @@ fun StatusPill(
             shape = RoundedCornerShape(50.dp),
             tint = pillTint,
             fillAlpha = effectiveFill,
-            borderWidth = 1.dp,
-            shadowElevation = 6.dp,
-            blurRadiusPx = 21f,
+            borderWidth = 0.75.dp,
+            shadowElevation = 4.dp,
+            blurRadiusPx = 26f,
             underlyingLuminanceHint = underlyingLuminanceHint,
         ) {
             Row(
@@ -614,7 +617,9 @@ fun BannerArtwork(
 }
 
 fun formatCountdown(targetMillis: Long, nowMillis: Long): String {
-    val diffMinutes = ((targetMillis - nowMillis) / 60_000L).coerceAtLeast(0L)
+    val diffMillis = targetMillis - nowMillis
+    if (diffMillis <= 0L) return "agora"
+    val diffMinutes = (diffMillis + 59_999L) / 60_000L
     val hours = diffMinutes / 60L
     val minutes = diffMinutes % 60L
     return when {
@@ -693,14 +698,10 @@ fun AndaraiDigitalClock(
 
     val parts = remember(currentMillis / 1_000L) { formatAndaraiClockParts(currentMillis) }
     val clockDescription = stringResource(R.string.home_clock_cd, "${parts.fullTime} ${parts.period}")
-    val pulseTransition = rememberInfiniteTransition(label = "andarai_clock_pulse")
-    val dotAlpha by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.35f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = RepeatMode.Reverse,
-        ),
+    val isEvenSecond = (currentMillis / 1_000L) % 2L == 0L
+    val dotAlphaState = animateFloatAsState(
+        targetValue = if (isEvenSecond) 1f else 0.42f,
+        animationSpec = tween(durationMillis = 240),
         label = "dot_alpha",
     )
 
@@ -724,7 +725,7 @@ fun AndaraiDigitalClock(
                 Box(
                     modifier = Modifier
                         .size(6.dp)
-                        .graphicsLayer { alpha = dotAlpha }
+                        .graphicsLayer { alpha = dotAlphaState.value }
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.tertiary),
                 )

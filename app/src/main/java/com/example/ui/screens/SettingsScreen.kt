@@ -922,8 +922,8 @@ private fun ActionRow(
                 onClick = onClick,
                 shape = RoundedCornerShape(50.dp),
                 tint = MaterialTheme.colorScheme.primaryContainer,
-                fillAlpha = 0.34f,
-                shadowElevation = 6.dp,
+                fillAlpha = 0.56f,
+                shadowElevation = 4.dp,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Text(stringResource(actionLabelRes), style = MaterialTheme.typography.labelLarge)

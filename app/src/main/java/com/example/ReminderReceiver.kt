@@ -138,7 +138,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         if (source == ReminderSource.ALARM && !isSnoozeFire && !isFollowUpFire) {
-            val deliveryKey = prefs.buildDeliveryKey(slot, now)
+            val deliveryKey = prefs.buildDeliveryKey(slot, now, config.hour, config.minute)
             if (prefs.getLastDeliveredKey(slot) == deliveryKey) {
                 ReminderScheduler.scheduleSlotAlarm(
                     context = context,

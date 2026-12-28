@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -106,7 +106,7 @@ data class AdaptiveGlassPalette(
     val colorScheme: ColorScheme,
 )
 
-private val DeepGlassInk = Color(0xFF0E151D)
+private val DeepGlassInk = Color(0xFF14181F)
 private val CrispGlassWhite = Color(0xFFFFFFFF)
 
 /**
@@ -152,8 +152,8 @@ fun resolveAdaptiveGlassPalette(
 
 @Composable
 fun rememberLiquidGlass26RenderEffect(
-    blurRadiusPx: Float = 23f,
-    saturation: Float = 1.48f,
+    blurRadiusPx: Float = 28f,
+    saturation: Float = 1.22f,
 ): ComposeRenderEffect? = remember(blurRadiusPx, saturation) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val colorMatrix = ColorMatrix().apply { setSaturation(saturation) }
@@ -177,10 +177,10 @@ fun LiquidGlass26Surface(
     shape: Shape = RoundedCornerShape(24.dp),
     tint: Color = MaterialTheme.colorScheme.surface,
     fillAlpha: Float? = null,
-    borderWidth: Dp = 1.dp,
-    shadowElevation: Dp = 14.dp,
-    blurRadiusPx: Float = 23f,
-    saturation: Float = 1.48f,
+    borderWidth: Dp = 0.75.dp,
+    shadowElevation: Dp = 8.dp,
+    blurRadiusPx: Float = 28f,
+    saturation: Float = 1.22f,
     preferContentBackdrop: Boolean = false,
     underlyingLuminanceHint: Float? = null,
     onClick: (() -> Unit)? = null,
@@ -193,7 +193,8 @@ fun LiquidGlass26Surface(
         else -> LocalGlassAmbientBackdrop.current ?: LocalGlassContentBackdrop.current
     }
 
-    val resolvedFillAlpha = fillAlpha ?: if (isDark) 0.24f else 0.30f
+    // Matte Apple-style frosted veil: milky translucent in light mode, smoked slate in dark mode
+    val resolvedFillAlpha = fillAlpha ?: if (isDark) 0.54f else 0.62f
     val adaptive = resolveAdaptiveGlassPalette(
         baseScheme = MaterialTheme.colorScheme,
         glassTint = tint,
@@ -203,15 +204,15 @@ fun LiquidGlass26Surface(
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (onClick != null && isPressed) 0.955f else 1f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
-        label = "liquid_glass_press_scale",
+    val pressScaleState = animateFloatAsState(
+        targetValue = if (onClick != null && isPressed) 0.965f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+        label = "frosted_glass_press_scale",
     )
-    val pressGlow by animateFloatAsState(
+    val pressHighlightState = animateFloatAsState(
         targetValue = if (onClick != null && isPressed) 1f else 0f,
-        animationSpec = tween(durationMillis = if (isPressed) 90 else 280),
-        label = "liquid_glass_press_glow",
+        animationSpec = tween(durationMillis = if (isPressed) 80 else 220),
+        label = "frosted_glass_press_highlight",
     )
 
     val glassEffect = rememberLiquidGlass26RenderEffect(
@@ -221,37 +222,47 @@ fun LiquidGlass26Surface(
 
     val shadowColor = remember(isDark, adaptive.useLightInk) {
         if (isDark || adaptive.useLightInk) {
-            Color.Black.copy(alpha = 0.42f)
+            Color.Black.copy(alpha = 0.30f)
         } else {
-            Color(0xFF0E1B2B).copy(alpha = 0.14f)
+            Color(0xFF0E1621).copy(alpha = 0.08f)
         }
     }
 
     var surfaceOriginInWindow by remember { mutableStateOf(Offset.Unspecified) }
 
-    val chromaticTint = MaterialTheme.colorScheme.secondary
-    val specularBorder = remember(isDark, borderWidth, chromaticTint, adaptive.useLightInk) {
-        val topLeftAlpha = if (adaptive.useLightInk) 0.72f else 0.95f
-        val midAlpha = if (adaptive.useLightInk) 0.10f else 0.24f
-        val rimBottomRightAlpha = if (adaptive.useLightInk) 0.26f else 0.58f
+    // Subtle hairline frosted rim without harsh glossy hotspots
+    val resolvedBorderWidth = if (borderWidth > 0.85.dp) 0.8.dp else borderWidth
+    val frostedHairlineBorder = remember(isDark, resolvedBorderWidth, adaptive.useLightInk) {
+        val topAlpha = if (adaptive.useLightInk) 0.18f else 0.72f
+        val sideAlpha = if (adaptive.useLightInk) 0.09f else 0.34f
+        val bottomAlpha = if (adaptive.useLightInk) 0.06f else 0.22f
         BorderStroke(
-            width = borderWidth,
-            brush = Brush.linearGradient(
+            width = resolvedBorderWidth,
+            brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = topLeftAlpha),
-                    Color.White.copy(alpha = midAlpha),
-                    chromaticTint.copy(alpha = if (adaptive.useLightInk) 0.24f else 0.18f),
-                    Color.White.copy(alpha = rimBottomRightAlpha),
+                    Color.White.copy(alpha = topAlpha),
+                    Color.White.copy(alpha = sideAlpha),
+                    Color.White.copy(alpha = bottomAlpha),
                 ),
             ),
         )
     }
 
+    val frostVeilBase = remember(tint, isDark, adaptive.useLightInk) {
+        if (adaptive.useLightInk && tint == Color.White) {
+            Color(0xFF1C2026)
+        } else {
+            tint
+        }
+    }
+
     val interactiveModifier = if (onClick != null) {
         Modifier
+            .minimumInteractiveComponentSize()
             .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+                val scale = pressScaleState.value
+                scaleX = scale
+                scaleY = scale
             }
             .shadow(
                 elevation = shadowElevation,
@@ -286,10 +297,9 @@ fun LiquidGlass26Surface(
                     surfaceOriginInWindow = pos
                 }
             }
-            .then(interactiveModifier)
-            .background(tint.copy(alpha = resolvedFillAlpha), shape),
+            .then(interactiveModifier),
     ) {
-        // Real backdrop slice with 23px blur + 1.48x saturation (API 31+)
+        // Real frosted backdrop slice with 28px Gaussian blur + subtle Apple vibrancy (API 31+)
         if (backdropState != null && glassEffect != null) {
             Box(
                 modifier = Modifier
@@ -308,63 +318,38 @@ fun LiquidGlass26Surface(
             )
         }
 
-        // Translucent frost + specular top-left light refraction + interactive press glow
+        // Matte milky/smoked frost diffusion + restrained press tint + crisp hairline border
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(tint.copy(alpha = (resolvedFillAlpha * 0.65f).coerceIn(0.10f, 0.42f)))
                 .drawWithCache {
-                    val topLeftSpecular = Brush.linearGradient(
+                    val matteVeil = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (adaptive.useLightInk) 0.24f else 0.56f),
-                            Color.White.copy(alpha = if (adaptive.useLightInk) 0.04f else 0.14f),
-                            Color.Transparent,
+                            frostVeilBase.copy(alpha = (resolvedFillAlpha + 0.08f).coerceAtMost(0.84f)),
+                            frostVeilBase.copy(alpha = resolvedFillAlpha),
+                            frostVeilBase.copy(alpha = (resolvedFillAlpha - 0.04f).coerceAtLeast(0.16f)),
                         ),
-                        start = Offset.Zero,
-                        end = Offset(size.width * 0.85f, size.height * 0.85f),
                     )
-                    val meniscusCenter = Offset(size.width * 0.15f, 0f)
-                    val meniscusRadius = (size.width * 0.62f).coerceAtLeast(1f)
-                    val meniscusBloom = Brush.radialGradient(
+                    val subtleTopDiffusion = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (adaptive.useLightInk) 0.20f else 0.48f),
-                            Color.Transparent,
-                        ),
-                        center = meniscusCenter,
-                        radius = meniscusRadius,
-                    )
-                    val topEdgeLip = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (adaptive.useLightInk) 0.30f else 0.66f),
+                            Color.White.copy(alpha = if (adaptive.useLightInk) 0.055f else 0.18f),
                             Color.Transparent,
                         ),
                         startY = 0f,
-                        endY = (size.height * 0.16f).coerceAtLeast(12f),
+                        endY = (size.height * 0.25f).coerceAtLeast(18f),
                     )
                     onDrawBehind {
-                        drawRect(brush = topLeftSpecular)
-                        drawCircle(brush = meniscusBloom, radius = meniscusRadius, center = meniscusCenter)
-                        drawRect(brush = topEdgeLip)
-                        if (pressGlow > 0.01f) {
-                            drawRect(Color.White.copy(alpha = pressGlow * 0.26f))
+                        drawRect(brush = matteVeil)
+                        drawRect(brush = subtleTopDiffusion)
+                        val highlight = pressHighlightState.value
+                        if (highlight > 0.01f) {
+                            val feedbackColor = if (adaptive.useLightInk) Color.White else Color.Black
+                            drawRect(feedbackColor.copy(alpha = highlight * 0.08f))
                         }
                     }
                 }
-                .border(specularBorder, shape),
+                .border(frostedHairlineBorder, shape),
         )
-
-        // Dynamic press border intensification
-        if (pressGlow > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .border(
-                        width = 1.25.dp,
-                        color = Color.White.copy(alpha = pressGlow * 0.72f),
-                        shape = shape,
-                    ),
-            )
-        }
 
         MaterialTheme(colorScheme = adaptive.colorScheme) {
             CompositionLocalProvider(LocalContentColor provides adaptive.primaryInk) {
@@ -375,8 +360,8 @@ fun LiquidGlass26Surface(
 }
 
 /**
- * Tactile Liquid Glass floating button with deep backdrop blur, specular 1dp rim,
- * soft outer shadow, adaptive text/icon contrast, and scale + specular glow micro-interaction.
+ * Apple Adaptive Frosted Glass button with matte blur, hairline border,
+ * soft elevation, adaptive ink contrast, and restrained scale + press tint.
  */
 @Composable
 fun LiquidGlassButton(
@@ -385,7 +370,7 @@ fun LiquidGlassButton(
     shape: Shape = RoundedCornerShape(50.dp),
     tint: Color = MaterialTheme.colorScheme.surface,
     fillAlpha: Float? = null,
-    shadowElevation: Dp = 14.dp,
+    shadowElevation: Dp = 6.dp,
     preferContentBackdrop: Boolean = false,
     underlyingLuminanceHint: Float? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -396,7 +381,7 @@ fun LiquidGlassButton(
         shape = shape,
         tint = tint,
         fillAlpha = fillAlpha,
-        borderWidth = 1.dp,
+        borderWidth = 0.75.dp,
         shadowElevation = shadowElevation,
         preferContentBackdrop = preferContentBackdrop,
         underlyingLuminanceHint = underlyingLuminanceHint,
@@ -424,8 +409,8 @@ fun LiquidGlassFloatingIconButton(
         modifier = modifier.size(48.dp),
         shape = CircleShape,
         tint = tint,
-        borderWidth = 1.dp,
-        shadowElevation = 14.dp,
+        borderWidth = 0.75.dp,
+        shadowElevation = 8.dp,
         preferContentBackdrop = preferContentBackdrop,
         onClick = onClick,
     ) {

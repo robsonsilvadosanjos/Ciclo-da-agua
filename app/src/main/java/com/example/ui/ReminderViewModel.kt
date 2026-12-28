@@ -1,6 +1,8 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -81,6 +83,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val completedDaysFlow = MutableStateFlow(prefs.getCompletedDayKeys())
     private var downloadJob: Job? = null
     private var lastAvailableUpdate: UpdateCheckState.UpdateAvailable? = null
+    private val sharedPrefs = appContext.getSharedPreferences(
+        ReminderPreferences.PREFERENCES_NAME,
+        Context.MODE_PRIVATE,
+    )
+    private val prefsChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        preferencesFlow.value = prefs.load()
+        completedDaysFlow.value = prefs.getCompletedDayKeys()
+    }
 
     private val logsFlow = dao.observeAll()
 
@@ -147,24 +157,26 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         )
 
     init {
+        sharedPrefs.registerOnSharedPreferenceChangeListener(prefsChangeListener)
         refreshSystemHealth()
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.Default) {
             while (true) {
                 delay(15_000L)
                 if (nowFlow.subscriptionCount.value > 0) {
                     val now = System.currentTimeMillis()
                     val previousMinute = nowFlow.value / 60_000L
                     val currentMinute = now / 60_000L
-                    val loadedPrefs = prefs.load()
-                    val completed = prefs.getCompletedDayKeys()
-                    preferencesFlow.value = loadedPrefs
-                    completedDaysFlow.value = completed
                     if (currentMinute != previousMinute) {
                         nowFlow.value = now
                     }
                 }
             }
         }
+    }
+
+    override fun onCleared() {
+        sharedPrefs.unregisterOnSharedPreferenceChangeListener(prefsChangeListener)
+        super.onCleared()
     }
 
     private fun buildInitialState(): ReminderUiState {
@@ -542,19 +554,29 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                     expectedSizeBytes = current.apkSizeBytes,
                     expectedSha256 = current.sha256Digest,
                 ) { downloaded, total ->
-                    if (updateStateFlow.value is UpdateCheckState.Downloading) {
-                        updateStateFlow.value = UpdateCheckState.Downloading(
-                            latestTag = current.latestTag,
-                            downloadedBytes = downloaded,
-                            totalBytes = total,
-                        )
+                    updateStateFlow.update { currentState ->
+                        if (currentState is UpdateCheckState.Downloading) {
+                            UpdateCheckState.Downloading(
+                                latestTag = current.latestTag,
+                                downloadedBytes = downloaded,
+                                totalBytes = total,
+                            )
+                        } else {
+                            currentState
+                        }
                     }
                 }
-                if (updateStateFlow.value is UpdateCheckState.Downloading) {
-                    updateStateFlow.value = result
-                    if (result is UpdateCheckState.ReadyToInstall && !result.needsUnknownSourcePermission) {
-                        onReadyToLaunchInstaller(java.io.File(result.apkPath))
+                var shouldInstall = false
+                updateStateFlow.update { currentState ->
+                    if (currentState is UpdateCheckState.Downloading) {
+                        shouldInstall = result is UpdateCheckState.ReadyToInstall && !result.needsUnknownSourcePermission
+                        result
+                    } else {
+                        currentState
                     }
+                }
+                if (shouldInstall && result is UpdateCheckState.ReadyToInstall) {
+                    onReadyToLaunchInstaller(java.io.File(result.apkPath))
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -182,13 +182,20 @@ class ReminderPreferences(private val context: Context) {
         timeMillis: Long = System.currentTimeMillis(),
     ) {
         val key = slotCompletionKey(slot, timeMillis)
-        val current = getCompletedDayKeys().toMutableSet()
-        if (completed) {
-            current.add(key)
-        } else {
-            current.remove(key)
+        val cutoffKey = dateKeyFor(timeMillis - COMPLETED_HISTORY_RETENTION_MILLIS)
+        synchronized(COMPLETED_SLOTS_LOCK) {
+            val current = getCompletedDayKeys()
+                .filterTo(mutableSetOf()) { entry ->
+                    val datePart = entry.substringBefore(':')
+                    datePart.length == 10 && datePart >= cutoffKey
+                }
+            if (completed) {
+                current.add(key)
+            } else {
+                current.remove(key)
+            }
+            prefs.edit { putStringSet(KEY_COMPLETED_DAY_SLOTS, current) }
         }
-        prefs.edit { putStringSet(KEY_COMPLETED_DAY_SLOTS, current) }
     }
 
     fun isSlotCompletedForDate(
@@ -264,9 +271,19 @@ class ReminderPreferences(private val context: Context) {
         }
     }
 
-    fun buildDeliveryKey(slot: ReminderSlot, timeMillis: Long = System.currentTimeMillis()): String {
+    fun buildDeliveryKey(
+        slot: ReminderSlot,
+        timeMillis: Long = System.currentTimeMillis(),
+        hour: Int = -1,
+        minute: Int = -1,
+    ): String {
         val cal = Calendar.getInstance().apply { timeInMillis = timeMillis }
-        return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}-${slot.id}"
+        val base = "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}-${slot.id}"
+        return if (hour in 0..23 && minute in 0..59) {
+            "$base-%02d:%02d".format(hour, minute)
+        } else {
+            base
+        }
     }
 
     fun resolveMessage(
@@ -354,6 +371,9 @@ class ReminderPreferences(private val context: Context) {
         private const val KEY_THEME_STYLE = "theme_style"
         private const val KEY_MIGRATED_EVENING_1830 = "migrated_evening_1830"
         private const val DEFAULT_FOLLOW_UP_MINUTES = 20
+        private const val COMPLETED_HISTORY_RETENTION_MILLIS = 400L * 24L * 60L * 60L * 1000L
+        private val COMPLETED_SLOTS_LOCK = Any()
+        const val PREFERENCES_NAME = PREFS_NAME
 
         private val LEGACY_DEFAULT_STRINGS = setOf(
             "Lembrete das 09:00",

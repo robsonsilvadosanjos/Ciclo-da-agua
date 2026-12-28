@@ -40,7 +40,7 @@ class ReminderWorker(
                     set(Calendar.MILLISECOND, 0)
                 }
                 val elapsedMillis = cal.timeInMillis - slotCal.timeInMillis
-                val deliveryKey = prefs.buildDeliveryKey(slot, now)
+                val deliveryKey = prefs.buildDeliveryKey(slot, now, config.hour, config.minute)
 
                 if (
                     elapsedMillis in 0L..GRACE_WINDOW_MILLIS &&

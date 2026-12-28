@@ -1,6 +1,7 @@
 package com.example
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -79,7 +80,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -317,9 +317,9 @@ private fun RitmoApp(
     val resetSnackbarMsg = stringResource(R.string.settings_reset_snackbar)
     val pauseEnabledSnackbarMsg = stringResource(R.string.home_pause_enabled_snackbar)
     val pauseResumedSnackbarMsg = stringResource(R.string.home_pause_resumed_snackbar)
-    val exportCsvSnackbar = stringResource(R.string.history_export_snackbar)
-    val exportCsvErrorSnackbar = stringResource(R.string.history_export_error_snackbar)
-    val exportCsvChooserTitle = stringResource(R.string.history_export_chooser_title)
+    val exportPdfSnackbar = stringResource(R.string.history_export_snackbar)
+    val exportPdfErrorSnackbar = stringResource(R.string.history_export_error_snackbar)
+    val exportPdfChooserTitle = stringResource(R.string.history_export_chooser_title)
     val missingApkSnackbar = stringResource(R.string.updates_ready_missing_apk)
     val installErrorSnackbar = stringResource(R.string.updates_install_error)
     val socialXUrl = stringResource(R.string.settings_social_x_url)
@@ -355,12 +355,13 @@ private fun RitmoApp(
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/pdf"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, exportCsvChooserTitle)
+                    putExtra(Intent.EXTRA_SUBJECT, exportPdfChooserTitle)
+                    clipData = ClipData.newUri(context.contentResolver, exportPdfChooserTitle, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                context.startActivity(Intent.createChooser(intent, exportCsvChooserTitle))
+                context.startActivity(Intent.createChooser(intent, exportPdfChooserTitle))
             }
-            showSnackbar(if (result.isSuccess) exportCsvSnackbar else exportCsvErrorSnackbar)
+            showSnackbar(if (result.isSuccess) exportPdfSnackbar else exportPdfErrorSnackbar)
         }
     }
 
@@ -391,9 +392,9 @@ private fun RitmoApp(
                             ) {
                                 LiquidGlass26Surface(
                                     shape = navShape,
-                                    fillAlpha = if (isDark) 0.24f else 0.30f,
-                                    borderWidth = 1.dp,
-                                    shadowElevation = 20.dp,
+                                    fillAlpha = if (isDark) 0.56f else 0.64f,
+                                    borderWidth = 0.75.dp,
+                                    shadowElevation = 12.dp,
                                     preferContentBackdrop = true,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
@@ -441,8 +442,8 @@ private fun RitmoApp(
                                     ) {
                                         LiquidGlassSurface(
                                             shape = railShape,
-                                            borderWidth = 1.dp,
-                                            shadowElevation = 18.dp,
+                                            borderWidth = 0.75.dp,
+                                            shadowElevation = 10.dp,
                                             preferContentBackdrop = false,
                                         ) {
                                             NavigationRail(
@@ -891,12 +892,12 @@ private fun LiquidGlass26NavigationDock(
 
             val capsuleShape = RoundedCornerShape(24.dp)
             val activeCapsuleBg = if (selected) {
-                if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.56f)
+                if (isDark) Color.White.copy(alpha = 0.13f) else Color.Black.copy(alpha = 0.065f)
             } else {
                 Color.Transparent
             }
             val activeBorderColor = if (selected) {
-                Color.White.copy(alpha = if (isDark) 0.42f else 0.85f)
+                if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.05f)
             } else {
                 Color.Transparent
             }
@@ -912,7 +913,7 @@ private fun LiquidGlass26NavigationDock(
                     .clip(capsuleShape)
                     .background(activeCapsuleBg, capsuleShape)
                     .border(
-                        width = if (selected) 0.9.dp else 0.dp,
+                        width = if (selected) 0.65.dp else 0.dp,
                         color = activeBorderColor,
                         shape = capsuleShape,
                     )
@@ -922,18 +923,10 @@ private fun LiquidGlass26NavigationDock(
                         onClick = { onSelectDestination(destination) },
                     )
                     .drawWithCache {
-                        val sheen = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (isDark) 0.16f else 0.42f),
-                                Color.Transparent,
-                            ),
-                        )
                         onDrawBehind {
-                            if (selected) {
-                                drawRect(brush = sheen)
-                            }
                             if (glowAlpha > 0.01f) {
-                                drawRect(Color.White.copy(alpha = glowAlpha * 0.24f))
+                                val feedbackColor = if (isDark) Color.White else Color.Black
+                                drawRect(feedbackColor.copy(alpha = glowAlpha * 0.07f))
                             }
                         }
                     }
