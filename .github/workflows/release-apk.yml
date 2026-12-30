@@ -24,16 +24,85 @@ jobs:
       - name: Clonar repositório
         uses: actions/checkout@v4
 
-      - name: Verificar arquivo APK
+      - name: Verificar segredos de assinatura release
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "has_release_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_release_key=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar JDK 21 (build release)
+        if: steps.signing.outputs.has_release_key == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK e licenças (build release)
+        if: steps.signing.outputs.has_release_key == 'true'
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          mkdir -p "$SDK_ROOT/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_ROOT/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_ROOT/licenses/android-sdk-preview-license"
+
+          SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "cmdline-tools;latest" "platform-tools" || true
+            LATEST_SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            if [ -x "$LATEST_SDKMANAGER" ]; then
+              SDKMANAGER="$LATEST_SDKMANAGER"
+            fi
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37.0" "build-tools;37.0.0" \
+              || "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;37.0.0" \
+              || true
+          fi
+
+      - name: Compilar e assinar ciclo-da-agua-release.apk
+        if: steps.signing.outputs.has_release_key == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_PATH"
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          mkdir -p releases
+          cp app/build/outputs/apk/release/app-release.apk releases/ciclo-da-agua-release.apk
+
+      - name: Remover keystore temporária
+        if: always()
+        run: rm -f my-upload-key.jks
+
+      - name: Selecionar APK da Release
         id: apk
         run: |
-          APK_FILE="releases/ciclo-da-agua-debug.apk"
-          if [ ! -f "$APK_FILE" ]; then
-            echo "Arquivo $APK_FILE não encontrado."
+          if [ -f "releases/ciclo-da-agua-release.apk" ]; then
+            APK_FILE="releases/ciclo-da-agua-release.apk"
+            APK_NAME="ciclo-da-agua-release.apk"
+          elif [ -f "releases/ciclo-da-agua-debug.apk" ]; then
+            APK_FILE="releases/ciclo-da-agua-debug.apk"
+            APK_NAME="ciclo-da-agua-debug.apk"
+          else
+            echo "Nenhum APK encontrado em releases/."
             exit 1
           fi
           ls -lh "$APK_FILE"
           echo "apk_path=$APK_FILE" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Publicar na aba Releases
         env:
@@ -44,12 +113,25 @@ jobs:
           else
             APP_VER=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/' || true)
             APP_CODE=$(grep -m1 'versionCode' app/build.gradle.kts | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/' || true)
-            APP_VER="${APP_VER:-1.1.4}"
-            APP_CODE="${APP_CODE:-12}"
+            APP_VER="${APP_VER:-1.1.5}"
+            APP_CODE="${APP_CODE:-13}"
             TAG="v${APP_VER}-b${APP_CODE}"
           fi
+          APK_NAME="${{ steps.apk.outputs.apk_name }}"
           TITLE="Ciclo da Água (${TAG})"
-          NOTES="Versão oficial do aplicativo Ciclo da Água. Baixe o arquivo ciclo-da-agua-debug.apk abaixo para instalar no Android."
+          NOTES=$(cat <<EOF
+          Versão ${TAG} do aplicativo Ciclo da Água.
+
+          Novidades:
+          - Aviso com voz feminina suave em português ao ligar e desligar a água
+          - Fallback automático para o serviço de voz do Google e execução com tela bloqueada
+          - Botões de prévia mais compactos com indicador enquanto fala e atalho Configurar para voz no Android
+          - Aviso inferior adaptado ao tema escuro e claro
+          - Compartilhamento do histórico em PDF
+
+          Baixe o arquivo ${APK_NAME} abaixo para instalar no Android.
+          EOF
+          )
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${{ steps.apk.outputs.apk_path }}" --clobber

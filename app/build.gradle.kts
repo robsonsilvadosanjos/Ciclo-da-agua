@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.ritmo918.krtbwx"
     minSdk = 24
     targetSdk = 37
-    versionCode = 12
-    versionName = "1.1.4"
+    versionCode = 13
+    versionName = "1.1.5"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
